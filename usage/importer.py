@@ -10,6 +10,8 @@ import io
 from django.db import transaction
 from django.utils import timezone
 
+from core.data_runs import track_run
+from core.models import DataRun
 from facilities.models import Facility
 from scheduling.importer import DATE_FORMATS, MAX_ROWS, TIME_FORMATS, ImportResult, decode_upload, parse_value
 
@@ -39,6 +41,7 @@ def overlapping_usage(facility, start_at, end_at, exclude_pk=None):
     ).exclude(pk=exclude_pk)
 
 
+@track_run(DataRun.Source.USAGE)
 def import_usage(uploaded_file, user):
     result = ImportResult()
     try:

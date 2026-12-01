@@ -212,7 +212,7 @@ class RiskViewTests(TestCase):
         self.client.login(username=username, password=PASSWORD)
 
     def test_register_access(self):
-        self.login("viewer")
+        self.login("faculty")
         self.assertEqual(self.client.get(reverse("risks:register")).status_code, 403)
         self.login("depthead")
         response = self.client.get(reverse("risks:register"))

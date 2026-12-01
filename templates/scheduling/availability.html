@@ -21,6 +21,7 @@
 </form>
 
 {% if results is not None %}
+  <div class="mb-3"><a class="btn btn-sm btn-outline-secondary" href="?{{ export_query }}">Export availability CSV</a></div>
   {% if results %}
   <p class="text-secondary small">{{ results|length }} room{{ results|pluralize }} available, smallest suitable rooms first.</p>
   <div class="row g-3">

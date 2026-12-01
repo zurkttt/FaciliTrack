@@ -109,20 +109,35 @@
           ({{ scheduled_load|floatformat:0 }}%)
         </span>
       </div>
-      <div class="table-responsive">
-        <table class="table table-sm mb-0 align-middle">
-          <tbody>
-          {% for day in week %}
+      <div class="facility-timetable-scroll" role="region" aria-label="Weekly class timetable" tabindex="0">
+        <table class="facility-timetable">
+          <caption class="visually-hidden">Weekly class schedule for {{ facility.facility_code }}</caption>
+          <thead>
             <tr>
-              <th class="ps-3 text-nowrap" style="width: 7rem;">{{ day.label }}</th>
-              <td>
-                {% for s in day.items %}
-                <span class="badge rounded-pill {% if s.expected_attendees > facility.capacity %}text-bg-danger{% else %}text-bg-primary{% endif %} me-1 mb-1"
-                      title="{{ s.activity.title }}, {{ s.expected_attendees }} expected">
-                  {{ s.start_time|time:"H:i" }}–{{ s.end_time|time:"H:i" }} {{ s.activity.code }}
-                </span>
-                {% empty %}<span class="text-secondary small">—</span>{% endfor %}
-              </td>
+              <th scope="col">Time</th>
+              {% for day in timetable_days %}<th scope="col">{{ day }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+          {% for row in timetable_rows %}
+            <tr>
+              <th scope="row">{{ row.time|time:"H:i" }}</th>
+              {% for cell in row.cells %}
+                {% if cell == None %}
+                {% elif cell.classes %}
+                <td rowspan="{{ cell.span }}" class="facility-timetable-booked">
+                  {% for s in cell.classes %}
+                  <div class="facility-timetable-class{% if s.expected_attendees > facility.capacity %} facility-timetable-over-capacity{% endif %}">
+                    <strong>{{ s.activity.code }}</strong>
+                    <span>{{ s.start_time|time:"H:i" }}&ndash;{{ s.end_time|time:"H:i" }}</span>
+                    <span>{{ s.activity.title }}</span>
+                  </div>
+                  {% endfor %}
+                </td>
+                {% else %}
+                <td></td>
+                {% endif %}
+              {% endfor %}
             </tr>
           {% endfor %}
           </tbody>

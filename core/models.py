@@ -21,3 +21,20 @@ class SystemSetting(models.Model):
             return cast(cls.objects.get(key=key).value)
         except (cls.DoesNotExist, ValueError, TypeError):
             return default
+
+
+
+class DataRun(models.Model):
+    class Source(models.TextChoices):
+        SCHEDULE = "schedule", "Schedule CSV import"
+        USAGE = "usage", "Usage CSV import"
+        UTILIZATION = "utilization", "Utilization calculation"
+
+    source = models.CharField(max_length=20, choices=Source.choices)
+    succeeded = models.BooleanField()
+    rows_read = models.PositiveIntegerField(null=True)
+    rows_written = models.PositiveIntegerField(default=0)
+    finished_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["source", "-finished_at", "-id"])]

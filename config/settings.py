@@ -146,7 +146,7 @@ SECURE_REFERRER_POLICY = "same-origin"
 
 if not DEBUG:
     # Production (HTTPS). Set BEHIND_PROXY=True when a reverse proxy (nginx, a PaaS) terminates TLS.
-    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True) and "test" not in sys.argv
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "3600"))  # raise to 31536000 once HTTPS is stable

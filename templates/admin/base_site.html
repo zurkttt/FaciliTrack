@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  html {
+    --primary: #0f6e6e;
+    --secondary: #0b5858;
+    --header-color: #fff;
+    --button-hover-bg: #0a4d4d;
+    --default-button-bg: #0f6e6e;
+  }
+
+  html[data-theme="light"] {
+    --body-bg: #f6faf9;
+    --darkened-bg: #e9f3f2;
+    --border-color: #d3dcda;
+  }
+
+  @media (prefers-color-scheme: light) {
+    html[data-theme="auto"] {
+      --body-bg: #f6faf9;
+      --darkened-bg: #e9f3f2;
+      --border-color: #d3dcda;
+    }
+  }
+
+  .module, input, select, textarea, .submit-row {
+    border-radius: 10px;
+  }
+
+  .module caption, .module h2 {
+    border-radius: 10px 10px 0 0;
+  }
+</style>
+{% endblock %}

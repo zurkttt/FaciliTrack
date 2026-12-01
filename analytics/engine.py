@@ -19,6 +19,8 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
+from core.data_runs import track_run
+from core.models import DataRun
 from facilities.models import Facility, MaintenanceRecord
 from scheduling.models import Reservation
 from usage.models import UsageRecord
@@ -137,6 +139,7 @@ def calculate_facility(facility, start_date, end_date, definition):
     return rows
 
 
+@track_run(DataRun.Source.UTILIZATION)
 @transaction.atomic
 def calculate(start_date, end_date, definition=None, facilities=None):
     """Recalculate and store daily metrics. Returns the number of rows written.

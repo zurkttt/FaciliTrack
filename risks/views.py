@@ -1,7 +1,9 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -53,6 +55,14 @@ def register(request):
         qs = qs.filter(category=p["category"])
     if p.get("facility", "").isdigit():
         qs = qs.filter(facility_id=p["facility"])
+    if p.get("attention") == "1":
+        overdue = MitigationAction.objects.filter(
+            risk_id=OuterRef("pk"), due_date__lt=timezone.localdate(),
+        ).exclude(status=MitigationAction.Status.DONE)
+        qs = qs.filter(status__in=Risk.ACTIVE_STATUSES).filter(
+            Q(owner__isnull=True) | Q(priority=Risk.Priority.HIGH) | Q(Exists(overdue))
+            | Q(last_escalated_at__gte=timezone.now() - timedelta(days=7)),
+        )
     if p.get("mine"):
         qs = qs.filter(owner=request.user)
     if p.get("likelihood", "").isdigit() and p.get("impact", "").isdigit():

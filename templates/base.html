@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}FaciliTrack{% endblock %} | FaciliTrack</title>
+  <link rel="icon" href="{% static 'images/facilitrack-favicon.ico' %}?v=3" sizes="16x16 32x32 48x48 64x64">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -18,12 +19,8 @@
 <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar" aria-label="Main navigation">
   <div class="sidebar-inner">
     <div class="sidebar-brand">
-      <a href="{% url 'core:dashboard' %}" class="d-flex align-items-center gap-2 text-decoration-none">
-        <span class="brand-mark"><i class="bi bi-buildings"></i></span>
-        <span>
-          <span class="brand-name">FaciliTrack</span>
-          <span class="brand-sub">Campus Facilities</span>
-        </span>
+      <a href="{% url 'core:dashboard' %}" class="brand-home text-decoration-none">
+        <img class="brand-logo" src="{% static 'images/facilitrack-logo-v7.png' %}" alt="FaciliTrack">
       </a>
       <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close menu"></button>
     </div>
@@ -37,9 +34,6 @@
         </a>
         {% endfor %}
       {% endfor %}
-      {% if user.is_staff %}
-      <a href="{% url 'admin:index' %}" class="sidebar-link"><i class="bi bi-database"></i><span>Django Admin</span></a>
-      {% endif %}
     </nav>
 
     <div class="sidebar-footer">

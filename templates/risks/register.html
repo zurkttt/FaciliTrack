@@ -59,7 +59,17 @@
   </div>
 </div>
 
+<div class="mb-3">
+  {% if filters.attention == "1" %}
+  <a class="btn btn-sm btn-primary" href="{% url 'risks:register' %}">Show all active risks</a>
+  <span class="small text-secondary ms-2">High-priority risks, unassigned risks, overdue actions, and risks escalated in the last seven days.</span>
+  {% else %}
+  <a class="btn btn-sm btn-outline-primary" href="?attention=1">Needs attention</a>
+  {% endif %}
+</div>
+
 <form method="get" class="card card-body mb-3 py-3">
+  {% if filters.attention == "1" %}<input type="hidden" name="attention" value="1">{% endif %}
   <div class="row g-2 align-items-end">
     <div class="col-6 col-lg">
       <label class="form-label small mb-1" for="status">Status</label>

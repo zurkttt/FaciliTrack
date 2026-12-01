@@ -103,7 +103,7 @@ class TriggerTests(TestCase):
         self.assertEqual(Notification.objects.count(), before)
 
     def test_request_notifies_approvers_and_decision_notifies_requester(self):
-        self.login("viewer")
+        self.login("faculty")
         facility = Facility.objects.get(facility_code="MAIN-CONF")
         day = timezone.localdate() + datetime.timedelta(days=9)
         while day.weekday() == 6:
@@ -117,7 +117,7 @@ class TriggerTests(TestCase):
         self.assertTrue(fac.notifications.filter(title__contains="New reservation request").exists())
         self.login("facilities")
         self.client.post(reverse("scheduling:reservation_approve", args=[reservation.pk]), {"remarks": "Enjoy"})
-        viewer = User.objects.get(username="viewer")
+        viewer = User.objects.get(username="faculty")
         n = viewer.notifications.get(title__startswith="Reservation approved")
         self.assertIn("Enjoy", n.message)
         self.assertEqual(n.level, Level.SUCCESS)

@@ -1,13 +1,16 @@
+import csv
 import datetime
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
+from django.db import transaction
+from django.db.models import F, Q, Subquery
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils.http import urlencode
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, ListView, UpdateView
@@ -93,6 +96,16 @@ class ScheduleCreateView(ScheduleEditorMixin, CreateView):
         form.instance.source = Schedule.Source.MANUAL
         messages.success(self.request, "Schedule added.")
         return super().form_valid(form)
+
+    def get_success_url(self):
+        schedule = self.object
+        filters = urlencode({
+            "term": "all",
+            "q": schedule.activity.code,
+            "facility": schedule.facility_id,
+            "day": schedule.day_of_week,
+        })
+        return f"{super().get_success_url()}?{filters}"
 
 
 class ScheduleUpdateView(ScheduleEditorMixin, UpdateView):
@@ -233,7 +246,11 @@ def reservation_detail(request, pk):
     })
 
 
+@transaction.atomic
 def _review(request, pk, new_status):
+    # Serialize reviews for the same facility, including on SQLite.
+    facility_id = Reservation.objects.filter(pk=pk).values("facility_id")
+    Facility.objects.filter(pk=Subquery(facility_id)).update(capacity=F("capacity"))
     reservation = get_object_or_404(Reservation, pk=pk)
     if reservation.status != Reservation.Status.PENDING:
         messages.error(request, "Only pending reservations can be reviewed.")
@@ -321,7 +338,41 @@ def availability(request):
             conflicts = check_reservation(facility, start_at, end_at, d.get("attendees") or 0)
             if not has_errors(conflicts):
                 results.append({"facility": facility, "warnings": conflicts})
-    return render(request, "scheduling/availability.html", {"form": form, "results": results})
+        if request.GET.get("format") == "csv":
+            return _availability_csv(d, results)
+    export_params = request.GET.copy()
+    export_params["format"] = "csv"
+    return render(request, "scheduling/availability.html", {
+        "form": form, "results": results, "export_query": export_params.urlencode(),
+    })
+
+
+def _availability_csv(filters, results):
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="facility-availability.csv"'
+    writer = csv.writer(response)
+
+    def spreadsheet_text(value):
+        text = str(value)
+        return "'" + text if text.lstrip().startswith(("=", "+", "-", "@")) else text
+
+    writer.writerow(["Facility availability"])
+    writer.writerow(["Generated", timezone.localtime().isoformat(timespec="seconds")])
+    writer.writerow(["Date", filters["date"], "Start", filters["start_time"], "End", filters["end_time"]])
+    writer.writerow([
+        "Building", spreadsheet_text(filters["building"] or "All"),
+        "Facility type", spreadsheet_text(filters["facility_type"] or "All"),
+        "Attendees", filters["attendees"] or "Any",
+    ])
+    writer.writerow(["Facility code", "Facility", "Building", "Type", "Capacity", "Warnings"])
+    for item in results:
+        facility = item["facility"]
+        writer.writerow([
+            spreadsheet_text(facility.facility_code), spreadsheet_text(facility.name),
+            spreadsheet_text(facility.building.code), spreadsheet_text(facility.facility_type.name),
+            facility.capacity, spreadsheet_text("; ".join(warning.message for warning in item["warnings"])),
+        ])
+    return response
 
 
 @login_required

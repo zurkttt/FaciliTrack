@@ -16,10 +16,12 @@ pip install -r requirements.txt
 copy .env.example .env          # then set a SECRET_KEY in .env
 python manage.py migrate
 python manage.py seed_demo      # demo users, buildings, facilities, schedules
-python manage.py runserver
+python start.py
 ```
 
-Open http://127.0.0.1:8000. Every demo user's password is `Demo@12345`.
+Open http://127.0.0.1:8000. Every demo user's password is `pass123`.
+After the first-time setup, run `python start.py` from the project folder.
+Press Ctrl+C in the terminal to stop the local server.
 
 | Username   | Role                              |
 |------------|-----------------------------------|
@@ -28,7 +30,7 @@ Open http://127.0.0.1:8000. Every demo user's password is `Demo@12345`.
 | registrar  | Registrar / Scheduler             |
 | planner    | Planning / Institutional Research |
 | depthead   | Department Head                   |
-| viewer     | Viewer (Faculty / Staff)          |
+| faculty    | Faculty          |
 
 ## Utilization calculation (nightly job)
 
@@ -166,3 +168,13 @@ to that list when you create them. Admins can view the log at `/audit/`.
 - [x] Step 10: Administration console
 - [x] Step 11: Testing ([docs/TESTING.md](docs/TESTING.md), [docs/UAT.md](docs/UAT.md))
 - [ ] Step 12: Deployment and pilot
+
+
+## PostgreSQL for a pilot
+
+Install the PostgreSQL driver in the project virtual environment with
+`python -m pip install "psycopg[binary]"`. Create the PostgreSQL database and
+application account, then set `DB_ENGINE=postgres` and the `DB_*` connection
+settings shown in `.env.example`. Run `python manage.py migrate` and
+`python manage.py check` with that configuration. Changing the database engine
+does not transfer existing SQLite records.

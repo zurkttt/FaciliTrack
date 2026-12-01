@@ -24,7 +24,7 @@ class DashboardTests(TestCase):
         return response
 
     def test_viewer_sees_only_personal_sections(self):
-        response = self.get("viewer")
+        response = self.get("faculty")
         self.assertContains(response, "My upcoming reservations")
         self.assertContains(response, "Thesis defense panel")  # their seeded booking
         self.assertNotContains(response, "Top risks")
@@ -56,5 +56,5 @@ class DashboardTests(TestCase):
         self.assertEqual((Facility.objects.count(), UsageRecord.objects.count(), User.objects.count()), before)
 
     def test_navigation_matches_role(self):
-        self.assertNotContains(self.get("viewer"), 'href="/reports/"')
+        self.assertNotContains(self.get("faculty"), 'href="/reports/"')
         self.assertContains(self.get("planner"), 'href="/reports/"')

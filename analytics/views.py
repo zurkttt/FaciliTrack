@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import User
 from accounts.permissions import role_required
+from core.data_runs import source_activity
 from facilities.models import Facility
 
 from .engine import calculate
@@ -114,6 +115,7 @@ def dashboard(request):
         has_data=qs.exists(),
         heat=_heatmap(d["start"], d["end"], list(facilities)),
         last_calculated=calculated,
+        source_activity=source_activity(),
         is_stale=calculated is None or timezone.now() - calculated > STALE_AFTER,
         chart_data={
             "trend": {"labels": [r.label for r in trend], "actual": [_r(r.rate) for r in trend],

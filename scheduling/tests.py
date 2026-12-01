@@ -321,6 +321,17 @@ class AvailabilityAndCalendarTests(BaseSchedulingTest):
         self.assertNotContains(response, "B1-101")  # too small
         self.assertContains(response, "B1-HALL")
 
+    def test_availability_csv_uses_room_search_filters(self):
+        self.login(self.viewer)
+        response = self.client.get(reverse("scheduling:availability"), {
+            "date": self.monday.isoformat(), "start_time": "08:30", "end_time": "09:30",
+            "format": "csv",
+        })
+        self.assertEqual(response["Content-Disposition"], 'attachment; filename="facility-availability.csv"')
+        self.assertContains(response, self.monday.isoformat())
+        self.assertContains(response, "B1-HALL")
+        self.assertNotContains(response, "B1-101")
+
     def test_calendar_shows_class_and_reservation(self):
         Reservation.objects.create(
             facility=self.room, requested_by=self.viewer, purpose="Org meeting", status=Reservation.Status.APPROVED,
@@ -336,3 +347,20 @@ class AvailabilityAndCalendarTests(BaseSchedulingTest):
         self.assertEqual(self.client.get(reverse("scheduling:schedule_create")).status_code, 403)
         self.login(self.registrar)
         self.assertEqual(self.client.get(reverse("scheduling:schedule_update", args=[self.schedule.pk])).status_code, 200)
+
+    def test_admin_can_add_and_see_future_schedule(self):
+        admin = User.objects.create_user("admin", role=User.Role.ADMIN)
+        self.client.force_login(admin)
+        response = self.client.post(reverse("scheduling:schedule_create"), {
+            "facility": self.big_room.pk,
+            "activity": self.activity.pk,
+            "day_of_week": Schedule.Day.MONDAY,
+            "start_time": "13:00",
+            "end_time": "14:00",
+            "term_start": self.monday.isoformat(),
+            "term_end": (self.monday + datetime.timedelta(days=28)).isoformat(),
+            "expected_attendees": 35,
+        }, follow=True)
+        self.assertTrue(Schedule.objects.filter(facility=self.big_room, term_start=self.monday).exists())
+        self.assertContains(response, "Schedule added.")
+        self.assertContains(response, "13:00")

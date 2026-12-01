@@ -1,10 +1,4 @@
-/* =====================================================================
-   FaciliTrack design system: "campus wayfinding"
-   The identity comes from building signage: room codes are drawn as teal door plates (.plate),
-   type is Overpass (derived from Highway Gothic, the signage face), the page is the corridor
-   (cool gray-green) and panels are flat directory boards. Shadows only on things that float.
-   To re-theme, change the --ft-accent* values (keep white-on-accent contrast >= 4.5:1).
-   ===================================================================== */
+/* Shared FaciliTrack theme */
 :root {
   --ft-accent: #0f6e6e;          /* plate teal: 6.0:1 with white text */
   --ft-accent-hover: #0b5858;
@@ -14,15 +8,18 @@
   --ft-accent-ring: rgba(15, 110, 110, .22);
   --ft-amber: #e3a33a;           /* plate for rooms needing attention: dark lettering, 6.7:1 */
   --ft-link: #1a5fb4;
-  --ft-canvas: #eef2f1;          /* corridor */
+  --ft-canvas: #f1f6f5;          /* corridor */
   --ft-card: #ffffff;            /* board */
   --ft-border: #d3dcda;          /* rail */
   --ft-ink: #1f2a2a;             /* slate ink, 13:1 on the corridor */
   --ft-ink-2: #46524f;
   --ft-ink-3: #5f6b68;           /* 4.9:1 on the corridor, 5.5:1 on white */
-  --ft-radius: 12px;             /* boards */
-  --ft-radius-sm: 8px;           /* controls */
+  --ft-radius: 16px;             /* boards */
+  --ft-radius-sm: 10px;           /* controls */
   --ft-radius-plate: 4px;        /* door plates: almost square, like real plaques */
+  --ft-surface-tint: #e9f3f2;
+  --ft-surface-muted: #f6faf9;
+  --ft-panel-shadow: 0 2px 8px rgba(20, 59, 55, .06);
   --ft-sidebar-w: 264px;
   --ft-font: "Overpass", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 
@@ -56,19 +53,15 @@ a:has(.plate) { text-decoration: none; }
 .app-sidebar { background: var(--ft-card); }
 .sidebar-inner { display: flex; flex-direction: column; height: 100%; width: 100%; background: var(--ft-card); }
 .sidebar-brand { display: flex; align-items: center; justify-content: space-between; padding: 1.4rem 1.25rem 1.1rem; }
-/* Brand mark is itself a door plate: a square teal plaque */
-.brand-mark { width: 40px; height: 40px; border-radius: 6px; background: var(--ft-accent); color: #fff;
-              display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;
-              box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 -3px 0 rgba(0, 0, 0, .16); }
-.brand-name { display: block; font-weight: 800; font-size: 1.3rem; color: var(--ft-ink); line-height: 1.1; letter-spacing: -0.01em; }
-.brand-sub { display: block; font-size: 0.82rem; color: var(--ft-ink-3); }
+.brand-home { display: block; width: 12.75rem; min-width: 0; }
+.brand-logo { display: block; width: 100%; height: auto; }
 .sidebar-nav { flex: 1 1 auto; overflow-y: auto; padding: 0.25rem 0.85rem 1rem; border-top: 1px solid var(--ft-border); padding-top: 0.75rem; }
 /* Section names read like a building directory: sentence case, quiet */
 .sidebar-heading { font-size: 0.8rem; font-weight: 700; color: var(--ft-ink-3); padding: 1.1rem 0.85rem 0.3rem; }
 .sidebar-link { display: flex; align-items: center; gap: 0.85rem; padding: 0.55rem 0.85rem; border-radius: var(--ft-radius-sm);
                 color: var(--ft-ink-2); text-decoration: none; font-size: 0.97rem; border: 0; background: none; text-align: left; }
 .sidebar-link .bi { font-size: 1.15rem; width: 1.3rem; text-align: center; color: var(--ft-ink-3); }
-.sidebar-link:hover { background: #f1f3f5; color: var(--ft-ink); }
+.sidebar-link:hover { background: var(--ft-surface-tint); color: var(--ft-accent-ink); }
 .sidebar-link.active { background: var(--ft-accent-soft); color: var(--ft-accent-ink); font-weight: 600; }
 .sidebar-link.active .bi { color: var(--ft-accent); }
 .sidebar-footer { border-top: 1px solid var(--ft-border); padding: 0.75rem 0.85rem 1rem; }
@@ -81,7 +74,7 @@ a:has(.plate) { text-decoration: none; }
 .topbar-btn { width: 40px; height: 40px; border: 1px solid var(--ft-border); border-radius: 10px; background: var(--ft-card);
               color: var(--ft-ink); display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; }
 .topbar-btn.round { border-radius: 50%; width: 46px; height: 46px; font-size: 1.15rem; }
-.topbar-btn:hover { background: #f1f3f5; }
+.topbar-btn:hover { background: var(--ft-surface-tint); color: var(--ft-accent-ink); }
 .notif-dot { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
              background: #d03b3b; color: #fff; font-size: 0.7rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .user-chip { display: flex; align-items: center; gap: 0.65rem; border: 0; background: none; padding: 0; }
@@ -108,20 +101,21 @@ a:has(.plate) { text-decoration: none; }
 }
 
 /* ---------------------------------------------------------- cards & controls */
-/* Boards: flat, thin rail border, no shadow. Shadow is reserved for things that float (menus). */
-.card { border: 1px solid var(--ft-border); border-radius: var(--ft-radius); box-shadow: none; }
+.card { --bs-card-bg: var(--ft-card); border: 1px solid var(--ft-border);
+        border-radius: var(--ft-radius); box-shadow: var(--ft-panel-shadow); }
 .card > .card-header:first-child { border-radius: var(--ft-radius) var(--ft-radius) 0 0; }
 .card > .card-footer:last-child { border-radius: 0 0 var(--ft-radius) var(--ft-radius); }
-.card-header { background: var(--ft-card); border-bottom-color: var(--ft-border); padding: 0.85rem 1.15rem; font-weight: 700; }
+.card-header { background: var(--ft-surface-tint); color: var(--ft-accent-ink); border-bottom-color: var(--ft-border); padding: 0.85rem 1.15rem; font-weight: 700; }
 .card-header .fw-semibold { font-weight: 700 !important; }
-.card-footer { background: #f6f8f8; border-top-color: var(--ft-border); }
+.card-footer { background: var(--ft-surface-muted); border-top-color: var(--ft-border); }
 .card > .table-responsive:last-child, .card > .table-responsive:last-child .table { border-radius: 0 0 var(--ft-radius) var(--ft-radius); }
 .card > .table-responsive:first-child .table thead th:first-child { border-top-left-radius: var(--ft-radius); }
 .card > .table-responsive:first-child .table thead th:last-child { border-top-right-radius: var(--ft-radius); }
 .table > :not(caption) > * > * { padding: 0.7rem 0.85rem; }
 .table thead th, .table thead.table-light th { font-weight: 700; font-size: 0.85rem; color: var(--ft-ink-3);
-                   background: var(--ft-card); border-bottom: 2px solid var(--ft-border); }
-.table td { border-color: #e6ecea; }
+                   background: var(--ft-surface-tint); border-bottom: 1px solid var(--ft-border); }
+.table { --bs-table-hover-bg: var(--ft-surface-muted); }
+.table td { border-color: var(--ft-border); }
 h1.h3 { font-weight: 800; }
 
 /* ---------------------------------------------------------- buttons
@@ -158,24 +152,33 @@ h1.h3 { font-weight: 800; }
 .btn-group > .btn { gap: 0.35rem; }
 .dropdown-item { display: flex; align-items: center; gap: 0.55rem; padding: 0.45rem 1rem; }
 .dropdown-item.text-danger:active { background: #c42f2f; color: #fff !important; }
-.dropdown-menu { border-color: var(--ft-border); border-radius: 12px; box-shadow: 0 8px 24px rgba(16, 24, 40, .12); padding: 0.35rem 0; }
+.dropdown-menu { --bs-dropdown-link-hover-bg: var(--ft-surface-tint);
+                 --bs-dropdown-link-active-bg: var(--ft-accent);
+                 border-color: var(--ft-border); border-radius: var(--ft-radius); box-shadow: 0 8px 24px rgba(16, 24, 40, .12); padding: 0.35rem 0; }
 
 /* Links: no underline at rest (like the reference design), underline on hover */
 a { text-decoration: none; }
 a:hover { text-decoration: underline; }
 a.btn:hover, .sidebar-link:hover, a.card:hover, .segmented a:hover, .kpi-card a:hover { text-decoration: none; }
 
-.form-control, .form-select { border-radius: 10px; border-color: var(--ft-border); }
+.form-control, .form-select { border-radius: var(--ft-radius-sm); border-color: var(--ft-border); }
 .form-control-sm, .form-select-sm { border-radius: 9px; min-height: 34px; }
 .form-control:focus, .form-select:focus { border-color: var(--ft-accent-border); box-shadow: 0 0 0 .2rem var(--ft-accent-ring); }
 .form-check-input:focus { border-color: var(--ft-accent-border); box-shadow: 0 0 0 .2rem var(--ft-accent-ring); }
-.btn:focus-visible { box-shadow: 0 0 0 .2rem var(--ft-accent-ring); }
+.btn:focus-visible, .sidebar-link:focus-visible, .topbar-btn:focus-visible {
+  outline: 2px solid var(--ft-accent);
+  outline-offset: 2px;
+}
 .form-check-input:checked { background-color: var(--ft-accent); border-color: var(--ft-accent); }
 .pagination { --bs-pagination-color: var(--ft-accent); --bs-pagination-active-bg: var(--ft-accent); --bs-pagination-active-border-color: var(--ft-accent); }
 .nav-tabs .nav-link { color: var(--ft-ink-2); }
 .nav-tabs .nav-link.active { color: var(--ft-accent-ink); font-weight: 600; }
 .breadcrumb { --bs-breadcrumb-divider-color: var(--ft-ink-3); }
-.alert { border-radius: 12px; }
+.alert { border-radius: var(--ft-radius-sm); }
+.badge { border-radius: var(--ft-radius-sm); }
+.text-bg-primary { background-color: var(--ft-accent) !important; }
+.list-group { --bs-list-group-bg: var(--ft-card); --bs-list-group-border-color: var(--ft-border);
+              --bs-list-group-action-hover-bg: var(--ft-surface-muted); }
 
 /* Segmented control (Hourly | Daily | Monthly) */
 .segmented { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--ft-border); border-radius: 12px; padding: 3px;
@@ -193,7 +196,7 @@ a.btn:hover, .sidebar-link:hover, a.card:hover, .segmented a:hover, .kpi-card a:
 /* Compact square tiles: icon + label, value, a two-line note, and the View pill. Tiles are ~180px wide and
    at least 176px tall (square in practice); every tile in a row stretches to the tallest, so rows stay even. */
 .kpi-card { background: var(--ft-card); border: 1px solid var(--ft-border); border-radius: var(--ft-radius); padding: 0.9rem 0.95rem 0.8rem;
-            min-height: 176px; display: flex; flex-direction: column; box-shadow: none;
+            min-height: 176px; display: flex; flex-direction: column; box-shadow: var(--ft-panel-shadow);
             transition: box-shadow .15s ease, transform .15s ease; }
 .kpi-card > * { flex-shrink: 0; }  /* never squash the note; the tile grows taller instead */
 .kpi-grid > * { display: flex; min-width: 0; }      /* grid cells (wrappers) stretch to the row height... */
@@ -221,7 +224,7 @@ a.btn:hover, .sidebar-link:hover, a.card:hover, .segmented a:hover, .kpi-card a:
 .value-accent { color: var(--ft-accent); }
 
 /* Legacy stat tiles used on some pages: same look as KPI cards */
-.stat-card { border: 1px solid var(--ft-border); border-radius: var(--ft-radius); box-shadow: none; }
+.stat-card { border: 1px solid var(--ft-border); border-radius: var(--ft-radius); box-shadow: var(--ft-panel-shadow); }
 
 /* ---------------------------------------------------------- weekly facility calendar */
 .calendar-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; }
@@ -290,13 +293,11 @@ a.btn:hover, .sidebar-link:hover, a.card:hover, .segmented a:hover, .kpi-card a:
 
 /* ---------------------------------------------------------- sign-in: a building directory sign */
 .signin-wrap { max-width: 400px; margin: 7vh auto 2rem; }
-.signin-sign { background: var(--ft-card); border: 1px solid var(--ft-border); border-radius: var(--ft-radius); overflow: hidden; }
-.signin-plate { background: var(--ft-accent); color: #fff; padding: 1.75rem 1.75rem 1.5rem;
-                box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .16); }
-.signin-mark { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 6px;
-               border: 2px solid rgba(255, 255, 255, .55); font-size: 1.3rem; margin-bottom: 0.9rem; }
-.signin-name { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1; margin: 0; }
-.signin-sub { margin: 0.45rem 0 0; font-size: 0.95rem; color: rgba(255, 255, 255, .88); }
+.signin-sign { background: var(--ft-card); border: 1px solid var(--ft-border); border-radius: var(--ft-radius); overflow: hidden; box-shadow: var(--ft-panel-shadow); }
+.signin-plate { background: var(--ft-surface-tint); border-bottom: 1px solid var(--ft-border);
+                padding: .75rem 1.5rem 1.25rem; text-align: center; }
+.signin-name { width: min(100%, 17rem); margin: 0 auto; }
+.signin-sub { margin: 0; font-size: .95rem; color: var(--ft-ink-3); }
 .signin-body { padding: 1.5rem 1.75rem 1.75rem; }
 .signin-body .form-label { font-weight: 600; }
 .signin-help { text-align: center; font-size: 0.85rem; color: var(--ft-ink-3); margin-top: 1rem; }
@@ -309,3 +310,99 @@ a.btn:hover, .sidebar-link:hover, a.card:hover, .segmented a:hover, .kpi-card a:
 
 /* A column that holds a KPI grid becomes its own size container, so tiles size to the column */
 .kpi-scope { container-type: inline-size; }
+
+
+.facility-timetable-scroll {
+  max-height: 26rem;
+  overflow: auto;
+  margin: .75rem;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-sm);
+  background: var(--ft-card);
+}
+
+.facility-timetable-scroll:focus-visible {
+  outline: 2px solid var(--ft-accent);
+  outline-offset: 2px;
+}
+
+.facility-timetable {
+  width: 100%;
+  min-width: 40rem;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: .8rem;
+}
+
+.facility-timetable th,
+.facility-timetable td {
+  border-right: 1px solid var(--ft-border);
+  border-bottom: 1px solid var(--ft-border);
+}
+
+.facility-timetable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: .6rem .45rem;
+  color: var(--ft-accent-ink);
+  background: var(--ft-surface-tint);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.facility-timetable thead th:first-child {
+  left: 0;
+  z-index: 2;
+  width: 4.25rem;
+}
+
+.facility-timetable tbody th {
+  position: sticky;
+  left: 0;
+  padding: .2rem .45rem;
+  color: var(--ft-ink-3);
+  background: #f6f8f8;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.facility-timetable td {
+  height: 1.9rem;
+  background: var(--ft-card);
+}
+
+.facility-timetable .facility-timetable-booked {
+  padding: .3rem;
+  background: var(--ft-surface-muted);
+  vertical-align: top;
+}
+
+.facility-timetable-class {
+  padding: .3rem .4rem;
+  border: 1px solid var(--ft-accent-border);
+  border-left: 3px solid var(--ft-accent);
+  border-radius: 6px;
+  background: var(--ft-accent-soft);
+  color: var(--ft-accent-ink);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.facility-timetable-class + .facility-timetable-class {
+  margin-top: .25rem;
+}
+
+.facility-timetable-class span {
+  display: block;
+  font-size: .72rem;
+}
+
+.facility-timetable-over-capacity {
+  border-color: #e6b8bb;
+  border-left-color: #b02a37;
+  background: #fcf0f1;
+  color: #842029;
+}

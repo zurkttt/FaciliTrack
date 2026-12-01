@@ -52,7 +52,7 @@ must count as 3 hours, not 4.
 
 | OWASP risk | Controls in FaciliTrack | Evidence |
 |---|---|---|
-| **A01 Broken access control** | Every page requires login. Role-based access is checked on the server for every view, not only by hiding buttons. Users can only see their own reservations and notifications. Deactivated users cannot sign in. | `core/test_security.py`: an automatic sweep of **every route** (over 60) confirms none answers without login; a role matrix confirms the Viewer role gets 403 on 31 restricted pages; ownership tests in `scheduling/tests.py` and `notifications/tests.py` |
+| **A01 Broken access control** | Every page requires login. Role-based access is checked on the server for every view, not only by hiding buttons. Users can only see their own reservations and notifications. Deactivated users cannot sign in. | `core/test_security.py`: an automatic sweep of **every route** (over 60) confirms none answers without login; a role matrix confirms the Faculty role gets 403 on 31 restricted pages; ownership tests in `scheduling/tests.py` and `notifications/tests.py` |
 | **A02 Cryptographic failures** | Passwords are hashed with PBKDF2 (Django default). In production: HTTPS redirect, secure cookies and HSTS. No secrets in source code: `SECRET_KEY` comes from `.env`, and production refuses to start with the development key. | `python manage.py check --deploy` passes (see note 1) |
 | **A03 Injection** | All database access uses the Django ORM (parameterized queries). There is no raw SQL. Templates auto-escape output. Uploads are limited to CSV files of at most 2 MB and 5,000 rows and are parsed as data. | `InjectionTests`: script tags in data are escaped; SQL-like search text is harmless |
 | **A04 Insecure design** | Conflict checks run again at approval time. Imports are all-or-nothing. Facilities and users are deactivated, not deleted. The last administrator cannot be removed. Risk scores carry a decision-support disclaimer. | Workflow tests in `scheduling`, `console` and `risks` |
@@ -87,7 +87,7 @@ rendering.
 |---|---:|---:|---|
 | Home dashboard (facilities staff) | 204 ms | 20 | Pass |
 | Home dashboard (planner) | 39 ms | 14 | Pass |
-| Home dashboard (viewer) | 9 ms | 7 | Pass |
+| Home dashboard (faculty) | 9 ms | 7 | Pass |
 | Facility list | 14 ms | 8 | Pass |
 | Facility detail | 18 ms | 9 | Pass |
 | Facility weekly calendar | 12 ms | 8 | Pass |

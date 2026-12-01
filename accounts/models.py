@@ -24,7 +24,7 @@ class User(AbstractUser):
         REGISTRAR = "REGISTRAR", "Registrar / Scheduler"
         PLANNER = "PLANNER", "Planning / Institutional Research"
         DEPT_HEAD = "DEPT_HEAD", "Department Head"
-        VIEWER = "VIEWER", "Viewer (Faculty / Staff)"
+        VIEWER = "VIEWER", "Faculty"
 
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.VIEWER)
     department = models.ForeignKey(

@@ -47,7 +47,7 @@
   <div class="card-body p-4">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
       <div>
-        <h2 class="h5 fw-bold mb-0">Utilization by {{ trend_group|default:"building" }}{% if trend_group == "type" %} type{% endif %}</h2>
+        <h2 class="h5 fw-bold mb-0">Utilization by {% if trend_group == "type" %}facility type{% else %}{{ trend_group|default:"building" }}{% endif %}</h2>
         <div class="small text-secondary">% of available hours used, {{ trend_range }}</div>
       </div>
       <div class="d-flex flex-wrap gap-2">

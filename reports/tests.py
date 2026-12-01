@@ -21,7 +21,7 @@ class ReportTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command("seed_demo", stdout=StringIO())
-        for u in User.objects.filter(username__in=["planner", "viewer"]):
+        for u in User.objects.filter(username__in=["planner", "faculty"]):
             u.set_password(PASSWORD)
             u.save()
 
@@ -29,7 +29,7 @@ class ReportTests(TestCase):
         self.client.login(username="planner", password=PASSWORD)
 
     def test_viewer_has_no_access(self):
-        self.client.login(username="viewer", password=PASSWORD)
+        self.client.login(username="faculty", password=PASSWORD)
         self.assertEqual(self.client.get(reverse("reports:index")).status_code, 403)
         self.assertEqual(self.client.get(reverse("reports:report", args=["risks"])).status_code, 403)
 

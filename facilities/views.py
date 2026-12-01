@@ -70,6 +70,42 @@ class FacilityListView(LoginRequiredMixin, ListView):
         return ctx
 
 
+def _timetable_rows(facility, day, schedules_by_day):
+    times = {facility.open_time, facility.close_time}
+    for schedules in schedules_by_day:
+        for schedule in schedules:
+            times.update((schedule.start_time, schedule.end_time))
+
+    tick = datetime.datetime.combine(day, min(times))
+    end = datetime.datetime.combine(day, max(times))
+    while tick < end:
+        times.add(tick.time())
+        tick += datetime.timedelta(minutes=30)
+
+    times = sorted(times)
+    rows = [{"time": time, "cells": []} for time in times[:-1]]
+    positions = {time: index for index, time in enumerate(times)}
+    for schedules in schedules_by_day:
+        blocks = []
+        for schedule in schedules:
+            start = positions[schedule.start_time]
+            stop = positions[schedule.end_time]
+            if blocks and start < blocks[-1]["stop"]:
+                blocks[-1]["stop"] = max(stop, blocks[-1]["stop"])
+                blocks[-1]["classes"].append(schedule)
+            else:
+                blocks.append({"start": start, "stop": stop, "classes": [schedule]})
+
+        cells = [{} for _ in rows]
+        for block in blocks:
+            start, stop = block["start"], block["stop"]
+            cells[start] = {"span": stop - start, "classes": block["classes"]}
+            cells[start + 1:stop] = [None] * (stop - start - 1)
+        for row, cell in zip(rows, cells):
+            row["cells"].append(cell)
+    return rows
+
+
 class FacilityDetailView(LoginRequiredMixin, DetailView):
     model = Facility
     template_name = "facilities/facility_detail.html"
@@ -88,17 +124,20 @@ class FacilityDetailView(LoginRequiredMixin, DetailView):
             .select_related("activity")
             .order_by("day_of_week", "start_time")
         )
-        week = {value: {"label": label, "items": []} for value, label in Schedule.Day.choices}
+        by_day = {day: [] for day, _ in Schedule.Day.choices}
         scheduled_hours = 0.0
-        for s in schedules:
-            week[s.day_of_week]["items"].append(s)
-            start = datetime.datetime.combine(today, s.start_time)
-            end = datetime.datetime.combine(today, s.end_time)
+        for schedule in schedules:
+            by_day[schedule.day_of_week].append(schedule)
+            start = datetime.datetime.combine(today, schedule.start_time)
+            end = datetime.datetime.combine(today, schedule.end_time)
             scheduled_hours += (end - start).total_seconds() / 3600
 
+        days = [(day, label) for day, label in Schedule.Day.choices
+                if day != Schedule.Day.SUNDAY or by_day[day]]
         weekly_operating_hours = facility.operating_hours_per_day * 6  # Mon-Sat; refined in Step 7
         ctx.update(
-            week=[day for value, day in week.items() if value < 6 or day["items"]],
+            timetable_days=[label for _, label in days],
+            timetable_rows=_timetable_rows(facility, today, [by_day[day] for day, _ in days]),
             scheduled_hours=scheduled_hours,
             weekly_operating_hours=weekly_operating_hours,
             scheduled_load=(scheduled_hours / weekly_operating_hours * 100) if weekly_operating_hours else 0,

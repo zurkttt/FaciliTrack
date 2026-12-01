@@ -48,7 +48,7 @@ USERS = [
     ("registrar", "Ramon", "Santos", User.Role.REGISTRAR, "REG", False),
     ("planner", "Paula", "Cruz", User.Role.PLANNER, "ADMIN", False),
     ("depthead", "Dante", "Garcia", User.Role.DEPT_HEAD, "CCS", False),
-    ("viewer", "Vina", "Lopez", User.Role.VIEWER, "CAS", False),
+    ("faculty", "Vina", "Lopez", User.Role.VIEWER, "CAS", False),
 ]
 
 BUILDINGS = [
@@ -125,7 +125,7 @@ class Command(BaseCommand):
     help = "Load demo departments, users, buildings, facilities, timetable, usage history and metrics."
 
     def add_arguments(self, parser):
-        parser.add_argument("--password", default="Demo@12345", help="Password for new demo users.")
+        parser.add_argument("--password", default="pass123", help="Password for new demo users.")
         parser.add_argument("--reset", action="store_true",
                             help="Delete and regenerate schedules, reservations, usage, maintenance and metrics (DEBUG only).")
 
@@ -139,6 +139,11 @@ class Command(BaseCommand):
         depts = {}
         for code, name in DEPARTMENTS:
             depts[code], _ = Department.objects.get_or_create(code=code, defaults={"name": name})
+
+        if not User.objects.filter(username="faculty").exists():
+            User.objects.filter(
+                username="viewer", role=User.Role.VIEWER, email="viewer@facilitrack.local",
+            ).update(username="faculty")
 
         for username, first, last, role, dept, is_super in USERS:
             user, created = User.objects.get_or_create(
@@ -229,7 +234,7 @@ class Command(BaseCommand):
         """Rejected requests (demand evidence), a conflicting approved booking, and pending requests."""
         tz = timezone.get_current_timezone()
         today = timezone.localdate()
-        viewer, dept_head = User.objects.get(username="viewer"), User.objects.get(username="depthead")
+        faculty, dept_head = User.objects.get(username="faculty"), User.objects.get(username="depthead")
         reviewer = User.objects.get(username="facilities")
 
         def at(day, hhmm):
@@ -254,7 +259,7 @@ class Command(BaseCommand):
             ))
         defense_day = next_weekday(3)
         rows.append(Reservation(  # approved before the leak: now conflicts with maintenance
-            facility=facilities["LIB-DR1"], requested_by=viewer, purpose="Thesis defense panel",
+            facility=facilities["LIB-DR1"], requested_by=faculty, purpose="Thesis defense panel",
             start_at=at(defense_day, "10:00"), end_at=at(defense_day, "12:00"), expected_attendees=8,
             status=Reservation.Status.APPROVED, reviewed_by=reviewer, reviewed_at=timezone.now() - datetime.timedelta(days=25),
         ))
@@ -265,7 +270,7 @@ class Command(BaseCommand):
         ))
         meeting_day = next_weekday(1)
         rows.append(Reservation(
-            facility=facilities["MAIN-CONF"], requested_by=viewer, purpose="Faculty meeting",
+            facility=facilities["MAIN-CONF"], requested_by=faculty, purpose="Faculty meeting",
             start_at=at(meeting_day, "10:00"), end_at=at(meeting_day, "11:00"), expected_attendees=15,
         ))
         Reservation.objects.bulk_create(rows)

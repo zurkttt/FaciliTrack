@@ -45,7 +45,7 @@ def nav_permissions(request):
         sections.append(("Monitoring", monitoring))
     analytics = []
     if flags["nav_can_view_analytics"]:
-        analytics.append(_item("Utilization", "graph-up-arrow", "analytics:dashboard", "analytics:dashboard"))
+        analytics.append(_item("Utilization", "graph-up-arrow", "analytics:dashboard", "analytics:*"))
     if flags["nav_can_view_risks"]:
         analytics.append(_item("Risks", "shield-exclamation", "risks:register", "risks:*"))
     if flags["nav_can_view_analytics"]:
@@ -60,10 +60,7 @@ def nav_permissions(request):
             _item("Departments", "diagram-3", "console:departments", "console:department*"),
         ]
     if flags["nav_can_edit_settings"]:
-        admin += [
-            _item("Thresholds", "sliders", "console:settings"),
-            _item("Metric Definitions", "rulers", "analytics:definitions", "analytics:definitions", "analytics:activate_definition"),
-        ]
+        admin.append(_item("Thresholds", "sliders", "console:settings"))
     if user.is_system_admin:
         admin.append(_item("Audit Log", "journal-text", "audit:list", "audit:*"))
     if admin:

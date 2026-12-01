@@ -56,6 +56,7 @@ class Risk(models.Model):
     evidence = models.JSONField(default=dict, blank=True, help_text="Measurements behind the rating.")
     detected_at = models.DateTimeField(auto_now_add=True)
     last_detected_at = models.DateTimeField(null=True, blank=True, help_text="Last time the engine saw this condition.")
+    last_escalated_at = models.DateTimeField(null=True, blank=True, editable=False)
     closed_at = models.DateTimeField(null=True, blank=True)
     resolution = models.TextField(blank=True, help_text="How the risk was resolved, accepted or reopened.")
 

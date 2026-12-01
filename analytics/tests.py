@@ -175,13 +175,13 @@ class DashboardTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command("seed_demo", stdout=StringIO())
-        for u in User.objects.filter(username__in=["planner", "viewer", "depthead"]):
+        for u in User.objects.filter(username__in=["planner", "faculty", "depthead"]):
             u.set_password(PASSWORD)
             u.save()
 
     def setUp(self):
         self.planner = User.objects.get(username="planner")
-        self.viewer = User.objects.get(username="viewer")
+        self.viewer = User.objects.get(username="faculty")
         self.depthead = User.objects.get(username="depthead")
 
     def login(self, user):

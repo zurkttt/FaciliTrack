@@ -19,7 +19,7 @@ Print one copy of the scripts for the participant's role, plus the questionnaire
 1. Reset the demo data so every participant starts from the same state:
    `python manage.py seed_demo --reset`, then `python manage.py runserver`.
 2. Sign in once as `admin` and confirm the home page loads.
-3. Give the participant the username for their role. All demo passwords are `Demo@12345`.
+3. Give the participant the username for their role. All demo passwords are `pass123`.
 
 | Participant | Username | Scripts |
 |---|---|---|
@@ -27,7 +27,7 @@ Print one copy of the scripts for the participant's role, plus the questionnaire
 | Registrar / scheduling staff | `registrar` | R-01 to R-04 |
 | Planning / institutional research | `planner` | P-01 to P-06 |
 | Department head | `depthead` | D-01 to D-03 |
-| Faculty, staff or student user | `viewer` | V-01 to V-05 |
+| Faculty | `faculty` | V-01 to V-05 |
 | System administrator | `admin` | A-01 to A-04 |
 
 **During the session**
@@ -52,7 +52,7 @@ Print one copy of the scripts for the participant's role, plus the questionnaire
 
 Participant: __________________ Role: __________________ Date: __________ Facilitator: __________
 
-### Viewer (faculty, staff or student): sign in as `viewer`
+### Faculty: sign in as `faculty`
 
 | ID | Steps | Expected result | Pass / Fail | Remarks |
 |---|---|---|---|---|
@@ -66,7 +66,7 @@ Participant: __________________ Role: __________________ Date: __________ Facili
 
 | ID | Steps | Expected result | Pass / Fail | Remarks |
 |---|---|---|---|---|
-| F-01 (critical path) | On the home page, find **Awaiting your approval**. Open "Faculty meeting". Approve it with a remark. | The status becomes Approved. (The requester, `viewer`, gets an alert; check later in V-01 or by signing in as `viewer`.) | | |
+| F-01 (critical path) | On the home page, find **Awaiting your approval**. Open "Faculty meeting". Approve it with a remark. | The status becomes Approved. (The requester, `faculty`, gets an alert; check later in V-01 or by signing in as `faculty`.) | | |
 | F-02 (critical path) | Open **Facilities**, then MAIN-201. Change its status to **Under Maintenance**. Then change it back to Available. | The status badge changes each time. A success message appears. | | |
 | F-03 | Open **Facilities → Add facility**. Try to add a facility with code `main-101`. | The form refuses it: "A facility with this code already exists." | | |
 | F-04 (critical path) | Open **Usage → Attendance sheet**. For one class that has started today, enter a headcount and click **Used**. | The row changes to **Used** with the headcount. | | |
@@ -107,7 +107,7 @@ Participant: __________________ Role: __________________ Date: __________ Facili
 
 | ID | Steps | Expected result | Pass / Fail | Remarks |
 |---|---|---|---|---|
-| A-01 (critical path) | Open **Admin → Users → Add user**. Create a user with the Viewer role. | A temporary password is shown once. | | |
+| A-01 (critical path) | Open **Admin → Users → Add user**. Create a user with the Faculty role. | A temporary password is shown once. | | |
 | A-02 (critical path) | Sign out, then sign in as the new user with the temporary password. | You are required to choose a new password before seeing any page. | | |
 | A-03 | Sign back in as `admin`. Try to deactivate your own account. | No Deactivate button is shown for yourself. | | |
 | A-04 | Open **Admin → Audit log**. Find the user you created and the threshold change from P-06 (if run). | Both appear with who, when and what changed. | | |
@@ -155,7 +155,7 @@ The categories follow the ISO/IEC 25010 software quality model.
 
 | Role | Participants | Scripts passed | Critical issues | Major issues | Minor issues |
 |---|---:|---:|---:|---:|---:|
-| Viewer | | / 5 | | | |
+| Faculty | | / 5 | | | |
 | Facilities | | / 8 | | | |
 | Registrar | | / 4 | | | |
 | Planner | | / 6 | | | |

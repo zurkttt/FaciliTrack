@@ -21,6 +21,9 @@
         {% if blocking %}<i class="bi bi-x-octagon"></i> This request now has conflicts and cannot be approved:{% else %}<i class="bi bi-exclamation-triangle"></i> Warnings:{% endif %}
       </div>
       <ul class="mb-0 ps-3">{% for c in conflicts %}<li>{{ c.message }}</li>{% endfor %}</ul>
+      {% if blocking %}
+      <a class="alert-link d-inline-block mt-2" href="{% url 'scheduling:availability' %}?date={{ reservation.start_at|date:'Y-m-d' }}&amp;start_time={{ reservation.start_at|time:'H:i' }}&amp;end_time={{ reservation.end_at|time:'H:i' }}&amp;attendees={{ reservation.expected_attendees|default_if_none:""|default:"" }}">Find another room at this time</a>
+      {% endif %}
     </div>
     {% elif reservation.status == "PENDING" %}
     <div class="alert alert-success"><i class="bi bi-check-circle"></i> No conflicts found.</div>

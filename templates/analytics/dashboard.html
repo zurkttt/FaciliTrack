@@ -58,6 +58,24 @@
   </div>
 </div>
 
+<section class="card card-body mb-3" aria-labelledby="source-activity">
+  <h2 class="h6" id="source-activity">Data source activity</h2>
+  <div class="row g-3">
+    {% for source in source_activity %}
+    <div class="col-12 col-md-4">
+      <div class="fw-semibold">{{ source.label }}</div>
+      <div class="small text-secondary">
+        {% if source.success %}Last success {{ source.success.finished_at|date:"M d, Y H:i" }} ({{ source.success.rows_written }} rows written)
+        {% else %}No successful run recorded{% endif %}
+      </div>
+      {% if source.latest and not source.latest.succeeded %}
+      <div class="small text-danger">Latest attempt unsuccessful {{ source.latest.finished_at|date:"M d, Y H:i" }}{% if source.latest.rows_read != None %} ({{ source.latest.rows_read }} rows read){% endif %}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
 <form method="get" class="card card-body mb-3 py-3" novalidate>
   <div class="row g-2 align-items-end">
     {% for field in form %}

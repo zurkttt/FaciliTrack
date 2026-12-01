@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from django.db import transaction
 
 from accounts.models import Department
+from core.data_runs import track_run
+from core.models import DataRun
 from facilities.models import Facility
 
 from .conflicts import check_schedule
@@ -79,6 +81,7 @@ def decode_upload(uploaded_file):
     raise ValueError("File is not valid UTF-8 text.")
 
 
+@track_run(DataRun.Source.SCHEDULE)
 def import_schedules(uploaded_file):
     result = ImportResult()
     try:

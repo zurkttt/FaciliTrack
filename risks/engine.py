@@ -34,7 +34,7 @@ from usage.models import UsageRecord
 from usage.reports import compare
 from usage.sessions import sessions_between
 
-from .models import MitigationAction, Risk
+from .models import MitigationAction, Risk, priority_for_score
 
 C = Risk.Category
 
@@ -376,8 +376,10 @@ def run(as_of=None):
         changed = (risk.likelihood, risk.impact, risk.reason) != (fd.likelihood, fd.impact, fd.reason)
         risk.likelihood, risk.impact, risk.reason, risk.evidence, risk.last_detected_at = (
             fd.likelihood, fd.impact, fd.reason, fd.evidence, now)
+        rose = Risk.PRIORITY_RANK[priority_for_score(risk.likelihood * risk.impact)] > old_rank
+        if rose:
+            risk.last_escalated_at = now
         risk.save()  # recomputes score and priority
-        rose = Risk.PRIORITY_RANK[risk.priority] > old_rank
         if risk.status == Risk.Status.ACCEPTED and rose:
             risk.status = Risk.Status.OPEN
             risk.add_note(f"Reopened automatically: priority rose to {risk.get_priority_display()}.")

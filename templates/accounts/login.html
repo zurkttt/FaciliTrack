@@ -1,11 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Log in{% endblock %}
 {% block content %}
 <div class="signin-wrap">
   <div class="signin-sign">
     <div class="signin-plate">
-      <span class="signin-mark"><i class="bi bi-buildings" aria-hidden="true"></i></span>
-      <h1 class="signin-name">FaciliTrack</h1>
+      <h1 class="signin-name"><img class="brand-logo" src="{% static 'images/facilitrack-logo-v7.png' %}" alt="FaciliTrack"></h1>
       <p class="signin-sub">Campus facility usage and risk monitoring</p>
     </div>
     <div class="signin-body">
