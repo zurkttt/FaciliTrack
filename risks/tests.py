@@ -282,5 +282,20 @@ class RiskViewTests(TestCase):
 
     def test_detail_and_facility_pages(self):
         self.login("planner")
-        self.assertContains(self.client.get(reverse("risks:detail", args=[self.risk.pk])), "Why this was flagged")
+        self.assertContains(self.client.get(reverse("risks:detail", args=[self.risk.pk])),
+                            f"Why this risk is {self.risk.get_priority_display().lower()}")
+
+    def test_detail_explains_medium_overcrowding_rating_using_saved_evidence(self):
+        risk = Risk.objects.create(
+            facility=self.risk.facility, category=Risk.Category.OVERCROWDING,
+            auto_detected=True, likelihood=4, impact=3,
+            reason="A planned class expects 38 attendees.",
+            evidence={"capacity": 35, "peak_people": 38, "planned_over_capacity": 1},
+        )
+        self.login("planner")
+        response = self.client.get(reverse("risks:detail", args=[risk.pk]))
+        self.assertContains(response, "Why this risk is medium")
+        self.assertContains(response, "already scheduled with more people")
+        self.assertContains(response, "38, 3 above the room’s capacity of 35")
+        self.assertContains(response, "4 × 3 = 12")
         self.assertContains(self.client.get(reverse("facilities:detail", args=[self.risk.facility_id])), "Open risks")

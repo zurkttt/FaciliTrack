@@ -4,13 +4,15 @@ from django.db import models
 from django.utils import timezone
 
 RATING_VALIDATORS = [MinValueValidator(1), MaxValueValidator(5)]
+MEDIUM_SCORE_MIN = 8
+HIGH_SCORE_MIN = 15
 
 
 def priority_for_score(score):
     """Risk score (1-25) -> priority band."""
-    if score >= 15:
+    if score >= HIGH_SCORE_MIN:
         return Risk.Priority.HIGH
-    if score >= 8:
+    if score >= MEDIUM_SCORE_MIN:
         return Risk.Priority.MEDIUM
     return Risk.Priority.LOW
 
@@ -30,6 +32,12 @@ class Risk(models.Model):
         LOW = "LOW", "Low"
         MEDIUM = "MEDIUM", "Medium"
         HIGH = "HIGH", "High"
+
+    PRIORITY_BANDS = (
+        (Priority.LOW, 1, MEDIUM_SCORE_MIN - 1),
+        (Priority.MEDIUM, MEDIUM_SCORE_MIN, HIGH_SCORE_MIN - 1),
+        (Priority.HIGH, HIGH_SCORE_MIN, 25),
+    )
 
     class Status(models.TextChoices):
         OPEN = "OPEN", "Open"

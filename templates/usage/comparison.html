@@ -34,7 +34,7 @@
   </div></div></div>
   <div class="col-6 col-lg"><div class="card stat-card h-100"><div class="card-body">
     <div class="text-secondary small">Not recorded</div><div class="fs-3 fw-semibold text-secondary">{{ t.no_data }}</div>
-    <div class="small text-secondary">{% if t.coverage_rate is not None %}{{ t.coverage_rate|floatformat:0 }}% data coverage{% else %}—{% endif %}</div>
+    <div class="small text-secondary">{% if t.coverage_rate is not None %}{{ t.coverage_rate|floatformat:0 }}% of sessions have a record{% else %}—{% endif %}</div>
   </div></div></div>
   <div class="col-6 col-lg"><div class="card stat-card h-100"><div class="card-body">
     <div class="text-secondary small">Unscheduled use</div><div class="fs-3 fw-semibold">{{ t.unscheduled }}</div>
@@ -44,12 +44,26 @@
 {% endwith %}
 
 <div class="card mb-3">
-  <div class="card-header fw-semibold">By facility</div>
+  <div class="card-header fw-semibold">Usage by facility</div>
+  <p class="small text-secondary px-3 pt-3 mb-2" id="facility-records-note">
+    The table counts scheduled sessions that have ended. “Recorded (%)” is the share marked as used or no-show.
+    For example, 1 recorded session out of 5 is 20%. “No record” means the outcome is unknown.
+  </p>
   <div class="table-responsive">
-    <table class="table table-sm align-middle mb-0">
+    <table class="table table-sm align-middle mb-0" aria-describedby="facility-records-note">
       <thead class="table-light">
-        <tr><th>Facility</th><th class="text-end">Sessions</th><th class="text-end">Used</th><th class="text-end">No-show</th><th class="text-end">Not recorded</th>
-            <th class="text-end">Data coverage</th><th class="text-end">Unscheduled</th><th class="text-end">Over capacity</th><th class="text-end">Scheduled h</th><th class="text-end">Actual h</th></tr>
+        <tr>
+          <th scope="col">Facility</th>
+          <th scope="col" class="text-end">Scheduled sessions</th>
+          <th scope="col" class="text-end">Used</th>
+          <th scope="col" class="text-end">No-shows</th>
+          <th scope="col" class="text-end">No record</th>
+          <th scope="col" class="text-end">Recorded (%)</th>
+          <th scope="col" class="text-end">Unscheduled use</th>
+          <th scope="col" class="text-end">Over capacity</th>
+          <th scope="col" class="text-end">Scheduled hours</th>
+          <th scope="col" class="text-end">Hours used</th>
+        </tr>
       </thead>
       <tbody>
       {% for s in report.summaries %}
@@ -84,7 +98,7 @@
   </div>
   <div class="table-responsive" style="max-height: 28rem;">
     <table class="table table-sm align-middle mb-0">
-      <thead class="table-light sticky-top"><tr><th>When</th><th>Facility</th><th>Session</th><th class="text-end">Expected</th><th class="text-end">Actual</th><th>Result</th></tr></thead>
+      <thead class="table-light sticky-top"><tr><th scope="col">Date and time</th><th scope="col">Facility</th><th scope="col">Session</th><th scope="col" class="text-end">Expected attendees</th><th scope="col" class="text-end">Recorded headcount</th><th scope="col">Outcome</th></tr></thead>
       <tbody>
       {% for row in report.detail_rows %}
         <tr>
@@ -107,7 +121,7 @@
   <div class="card-header d-flex justify-content-between"><span class="fw-semibold">Unscheduled use</span>{% if report.unscheduled_total > limit %}<span class="small text-secondary">Showing {{ limit }} of {{ report.unscheduled_total }}</span>{% endif %}</div>
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
-      <thead class="table-light"><tr><th>When</th><th>Facility</th><th class="text-end">Headcount</th><th>Source</th></tr></thead>
+      <thead class="table-light"><tr><th scope="col">Date and time</th><th scope="col">Facility</th><th scope="col" class="text-end">Recorded headcount</th><th scope="col">Entry source</th></tr></thead>
       <tbody>
       {% for r in report.unscheduled %}
         <tr>
@@ -122,6 +136,5 @@
   </div>
 </div>
 {% endif %}
-<p class="small text-secondary mt-3">Only sessions that have already ended are counted. "Data coverage" is the share of sessions with any usage evidence (used or no-show). Low coverage means the numbers are less reliable.</p>
 {% endif %}
 {% endblock %}

@@ -97,15 +97,23 @@ class ReservationConflictTests(BaseSchedulingTest):
         self.assertEqual(self.kinds(conflicts), {"OVER_CAPACITY"})
         self.assertFalse(has_errors(conflicts))
 
-    def test_maintenance_record_blocks_only_its_period(self):
+    def test_maintenance_blocks_all_dates_from_start_through_end(self):
+        wednesday = self.monday + datetime.timedelta(days=2)
         MaintenanceRecord.objects.create(
-            facility=self.room, reason="Aircon", start_at=at(self.monday, 12), end_at=at(self.monday, 17),
+            facility=self.room, reason="Aircon", start_at=at(self.monday, 12), end_at=at(wednesday, 10),
         )
         self.room.status = Facility.Status.MAINTENANCE
         self.room.save()
-        self.assertIn("MAINTENANCE", self.kinds(check_reservation(self.room, at(self.monday, 13), at(self.monday, 14))))
         tuesday = self.monday + datetime.timedelta(days=1)
-        self.assertEqual(check_reservation(self.room, at(tuesday, 13), at(tuesday, 14)), [])
+        for day, hour in ((self.monday, 10), (tuesday, 13), (wednesday, 13)):
+            self.assertIn("MAINTENANCE", self.kinds(check_reservation(self.room, at(day, hour), at(day, hour + 1))))
+        for day in (self.monday - datetime.timedelta(days=1), wednesday + datetime.timedelta(days=1)):
+            self.assertEqual(check_reservation(self.room, at(day, 13), at(day, 14)), [])
+
+    def test_maintenance_without_end_date_blocks_later_reservations(self):
+        MaintenanceRecord.objects.create(facility=self.room, reason="Repairs", start_at=at(self.monday, 12))
+        tuesday = self.monday + datetime.timedelta(days=1)
+        self.assertIn("MAINTENANCE", self.kinds(check_reservation(self.room, at(tuesday, 13), at(tuesday, 14))))
 
     def test_maintenance_status_without_record_blocks(self):
         self.room.status = Facility.Status.MAINTENANCE
@@ -303,6 +311,43 @@ class ReservationWorkflowTests(BaseSchedulingTest):
         r.refresh_from_db()
         self.assertEqual(r.status, Reservation.Status.CANCELLED)
 
+    def test_owner_can_edit_an_approved_reservation_and_resubmit(self):
+        r = self.make_pending(status=Reservation.Status.APPROVED, reviewed_by=self.approver,
+                              reviewed_at=timezone.now(), remarks="OK")
+        self.login(self.viewer)
+        detail = reverse("scheduling:reservation_detail", args=[r.pk])
+        edit = reverse("scheduling:reservation_edit", args=[r.pk])
+        self.assertContains(self.client.get(detail), "Edit reservation")
+        form = self.client.get(edit).context["form"]
+        self.assertEqual(form.initial["start_time"], datetime.time(13))
+        self.assertRedirects(self.client.post(edit, self.request_data()), detail)
+        r.refresh_from_db()
+        self.assertEqual(r.status, Reservation.Status.APPROVED)
+        self.assertRedirects(self.client.post(edit, self.request_data(purpose="Revised meeting")), detail)
+        r.refresh_from_db()
+        self.assertEqual((r.purpose, r.status, r.requested_by), ("Revised meeting", Reservation.Status.PENDING, self.viewer))
+        self.assertEqual((r.reviewed_by, r.reviewed_at, r.remarks), (None, None, ""))
+
+    def test_edit_uses_conflict_checks_and_cannot_change_someone_elses_request(self):
+        r = self.make_pending()
+        edit = reverse("scheduling:reservation_edit", args=[r.pk])
+        self.login(self.approver)
+        self.assertEqual(self.client.post(edit, self.request_data()).status_code, 403)
+        self.login(self.viewer)
+        response = self.client.post(edit, self.request_data(start_time="09:00"))
+        self.assertContains(response, "Overlaps class")
+        r.refresh_from_db()
+        self.assertEqual(r.start_at, at(self.monday, 13))
+
+    def test_edit_suggestions_do_not_block_on_own_reservation(self):
+        r = self.make_pending()
+        self.login(self.viewer)
+        url = reverse("scheduling:reservation_windows")
+        params = {"facility": self.room.pk, "date": self.monday.isoformat(), "editing": r.pk}
+        self.assertIn(["10:00", "21:00"], self.client.get(url, params).json()["windows"])
+        self.login(self.other)
+        self.assertEqual(self.client.get(url, params).status_code, 403)
+
     def test_other_user_cannot_cancel(self):
         r = self.make_pending(user=self.other)
         self.login(self.viewer)
@@ -310,6 +355,44 @@ class ReservationWorkflowTests(BaseSchedulingTest):
 
 
 class AvailabilityAndCalendarTests(BaseSchedulingTest):
+    def test_reservation_windows_avoid_classes_and_requests(self):
+        for start, end, status in (
+            (12, 13, Reservation.Status.APPROVED),
+            (15, 17, Reservation.Status.PENDING),
+            (19, 20, Reservation.Status.CANCELLED),
+        ):
+            Reservation.objects.create(
+                facility=self.room, requested_by=self.other, purpose="Private event",
+                start_at=at(self.monday, start), end_at=at(self.monday, end), status=status,
+            )
+        self.login(self.viewer)
+        response = self.client.get(reverse("scheduling:reservation_windows"), {
+            "facility": self.room.pk, "date": self.monday.isoformat(),
+        })
+        self.assertEqual(response.json(), {"windows": [
+            ["07:00", "08:00"], ["10:00", "12:00"], ["13:00", "15:00"], ["17:00", "21:00"],
+        ]})
+
+    def test_reservation_windows_hide_entire_maintenance_date(self):
+        MaintenanceRecord.objects.create(
+            facility=self.room, reason="Repairs", start_at=at(self.monday, 9), end_at=at(self.monday, 11),
+        )
+        self.login(self.viewer)
+        response = self.client.get(reverse("scheduling:reservation_windows"), {
+            "facility": self.room.pk, "date": self.monday.isoformat(),
+        })
+        self.assertEqual(response.json(), {"windows": []})
+
+    def test_reservation_windows_return_no_times_for_closed_rooms_or_past_days(self):
+        self.room.status = Facility.Status.CLOSED
+        self.room.save()
+        self.login(self.viewer)
+        url = reverse("scheduling:reservation_windows")
+        yesterday = timezone.localdate() - datetime.timedelta(days=1)
+        for room, day in ((self.room, self.monday), (self.big_room, yesterday)):
+            response = self.client.get(url, {"facility": room.pk, "date": day.isoformat()})
+            self.assertEqual(response.json(), {"windows": []})
+
     def test_busy_room_excluded_and_small_rooms_filtered(self):
         self.login(self.viewer)
         params = {"date": self.monday.isoformat(), "start_time": "08:30", "end_time": "09:30"}

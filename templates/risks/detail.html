@@ -31,8 +31,31 @@
           <div class="fs-3 text-secondary align-self-end">=</div>
           <div><div class="small text-secondary">Score</div><div class="fs-3 fw-semibold">{{ risk.score }}<span class="fs-6 text-secondary">/25</span></div></div>
         </div>
-        <h2 class="h6">Why this was flagged</h2>
-        <p class="mb-0">{{ risk.reason|linebreaksbr }}</p>
+        <section class="border rounded-3 p-3 mb-3" aria-labelledby="priority-legend">
+          <h2 class="h6 mb-1" id="priority-legend">Why this risk is {{ risk.get_priority_display|lower }}</h2>
+          <p class="mb-2">{{ risk.reason|linebreaksbr }}</p>
+          {% if rating_reasons %}
+          <dl class="small mb-2">
+            {% for label, rating, explanation in rating_reasons %}
+            <dt>{{ label }} {{ rating }}/5</dt>
+            <dd class="text-secondary mb-2">{{ explanation }}</dd>
+            {% endfor %}
+          </dl>
+          {% endif %}
+          <p class="small text-secondary mb-2">
+            Likelihood × impact gives <strong>{{ risk.likelihood }} × {{ risk.impact }} = {{ risk.score }}</strong>,
+            which falls in the <strong>{{ risk.get_priority_display }}</strong> range below.
+          </p>
+          <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0">
+            {% for priority, minimum, maximum in priority_bands %}
+            <li class="small d-flex align-items-center gap-2 border rounded-3 px-2 py-1{% if risk.priority == priority %} border-primary bg-primary-subtle{% endif %}">
+              {% include "includes/priority_badge.html" with p=priority %}
+              <span>{{ minimum }}&ndash;{{ maximum }}</span>
+              {% if risk.priority == priority %}<span class="fw-semibold">Current</span>{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+        </section>
       </div>
     </div>
 
@@ -41,7 +64,7 @@
       <div class="card-header fw-semibold">Evidence</div>
       <div class="table-responsive">
         <table class="table table-sm mb-0">
-          <tbody>{% for label, value in evidence %}<tr><th class="fw-normal text-secondary" style="width: 50%;">{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}</tbody>
+          <tbody>{% for label, value in evidence %}<tr><th scope="row" class="fw-normal text-secondary" style="width: 50%;">{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}</tbody>
         </table>
       </div>
     </div>

@@ -31,7 +31,7 @@
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
-        <tr><th>When</th><th>Facility</th><th>Purpose</th>{% if is_approver %}<th>Requested by</th>{% endif %}<th class="text-end">Attendees</th><th>Status</th></tr>
+        <tr><th scope="col">Date and time</th><th scope="col">Facility</th><th scope="col">Purpose</th>{% if is_approver %}<th scope="col">Requested by</th>{% endif %}<th scope="col" class="text-end">Expected attendees</th><th scope="col">Status</th></tr>
       </thead>
       <tbody>
       {% for r in reservations %}

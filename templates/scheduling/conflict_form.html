@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <div class="row justify-content-center">
@@ -8,6 +9,9 @@
       <div class="card-body p-4">
         <form method="post" novalidate>
           {% csrf_token %}
+          {% if edit_approved_reservation %}
+          <p class="alert alert-info">Changing an approved reservation sends it back for approval.</p>
+          {% endif %}
           {% if form.non_field_errors %}
           <div class="alert alert-danger">
             <div class="fw-semibold mb-1"><i class="bi bi-x-octagon"></i> Conflicts found. This cannot be saved:</div>
@@ -16,6 +20,16 @@
           {% endif %}
           <div class="row g-3">
           {% for field in form %}
+            {% if reservation_windows_url and field.name == "start_time" %}
+            <div class="col-12">
+              <section class="border rounded-3 p-3" aria-labelledby="reservation-windows-heading"
+                       data-reservation-windows-url="{{ reservation_windows_url }}">
+                <h2 id="reservation-windows-heading" class="h6 mb-2">Available times</h2>
+                <p class="small text-secondary mb-0" data-window-status role="status">Select a facility and date to see available times.</p>
+                <div class="d-flex flex-wrap gap-2" data-window-options></div>
+              </section>
+            </div>
+            {% endif %}
             {% if field.name != "acknowledge_warnings" %}
             <div class="{% if field.field.widget.attrs.rows %}col-12{% else %}col-12 col-md-6{% endif %}">
               <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
@@ -49,4 +63,7 @@
     </div>
   </div>
 </div>
+{% endblock %}
+{% block extra_js %}
+{% if reservation_windows_url %}<script src="{% static 'js/reservation-windows.js' %}" defer></script>{% endif %}
 {% endblock %}

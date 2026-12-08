@@ -51,6 +51,7 @@ DEFAULT_OWNER_ROLE = {
 # Each scale: list of (minimum value, rating), checked top to bottom.
 OVERCROWD_SHARE = [(50, 5), (30, 4), (15, 3), (5, 2), (0, 1)]        # % of counted sessions over capacity
 OVERCROWD_EXCESS = [(1.30, 5), (1.15, 4), (0, 3)]                   # peak people / capacity (safety: never below 3)
+PLANNED_OVERCROWD_LIKELIHOOD = 4
 NO_SHOW_RATE = [(50, 5), (35, 4), (25, 3)]                           # % of recorded sessions
 DEMAND_PEAK = [(95, 5), (90, 4), (0, 3)]                             # max(actual, scheduled) %
 COVERAGE_GAP = [(70, 5), (50, 4), (30, 3)]                           # % of sessions WITHOUT usage data
@@ -129,7 +130,7 @@ def rule_overcrowding(f, ctx):
         return None
     likelihood = rate(_pct(len(over), len(counted)), OVERCROWD_SHARE) if over else 1
     if planned:
-        likelihood = max(likelihood, 4)  # it is already scheduled to happen
+        likelihood = max(likelihood, PLANNED_OVERCROWD_LIKELIHOOD)  # already scheduled to happen
     peak = max(over + [n for _, n in planned])
     impact = rate(peak / f.capacity, OVERCROWD_EXCESS)
     parts = []

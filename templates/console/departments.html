@@ -7,7 +7,7 @@
     <div class="card">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-          <thead class="table-light"><tr><th>Code</th><th>Name</th><th class="text-end">Users</th><th class="text-end">Facilities owned</th><th></th></tr></thead>
+          <thead class="table-light"><tr><th scope="col">Department code</th><th scope="col">Department name</th><th scope="col" class="text-end">User accounts</th><th scope="col" class="text-end">Facilities owned</th><th scope="col" class="text-end">Actions</th></tr></thead>
           <tbody>
           {% for d in departments %}
             <tr {% if editing == d %}class="table-primary"{% endif %}>

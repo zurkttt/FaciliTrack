@@ -245,5 +245,5 @@ class ComparisonTests(UsageTestBase):
         self.login(self.viewer)
         self.assertEqual(self.client.get(reverse("usage:comparison")).status_code, 403)
         self.login(self.planner)
-        self.assertContains(self.client.get(reverse("usage:comparison")), "By facility")
+        self.assertContains(self.client.get(reverse("usage:comparison")), "Usage by facility")
         self.assertEqual(self.client.get(reverse("usage:attendance")).status_code, 403)  # planners view, not record

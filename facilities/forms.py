@@ -73,3 +73,6 @@ class MaintenanceRecordForm(BootstrapFormMixin, forms.ModelForm):
         model = MaintenanceRecord
         fields = ["reason", "start_at", "end_at", "status"]
         widgets = {"start_at": DateTimeLocalInput(), "end_at": DateTimeLocalInput()}
+        help_texts = {
+            "end_at": "Reservations are blocked through this date. Leave blank to block bookings from the start date onward.",
+        }

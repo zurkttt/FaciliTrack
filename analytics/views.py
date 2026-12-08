@@ -142,8 +142,8 @@ def _export_csv(d, rows, definition):
     response["Content-Disposition"] = f'attachment; filename="utilization_{d["start"]}_{d["end"]}.csv"'
     writer = csv.writer(response)
     writer.writerow([f"Utilization by {GROUPINGS[d['group']][2].lower()}, {d['start']} to {d['end']}, definition v{definition.version}"])
-    writer.writerow([GROUPINGS[d["group"]][2], "Available hours", "Used hours", "Scheduled hours",
-                     "Utilization %", "Scheduled %", "Avg seat occupancy %"])
+    writer.writerow([GROUPINGS[d["group"]][2], "Available hours", "Hours used", "Scheduled hours",
+                     "Hours used (%)", "Hours scheduled (%)", "Seat occupancy (%)"])
     for r in rows:
         writer.writerow([r.label, f"{r.available:.2f}", f"{r.used:.2f}", f"{r.scheduled:.2f}",
                          "" if r.rate is None else f"{r.rate:.1f}",

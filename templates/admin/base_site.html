@@ -1,28 +1,39 @@
 {% extends "admin/base_site.html" %}
 
+{% block dark-mode-vars %}{% endblock %}
+
 {% block extrastyle %}
 {{ block.super }}
 <style>
   html {
-    --primary: #0f6e6e;
-    --secondary: #0b5858;
-    --header-color: #fff;
-    --button-hover-bg: #0a4d4d;
-    --default-button-bg: #0f6e6e;
-  }
-
-  html[data-theme="light"] {
-    --body-bg: #f6faf9;
-    --darkened-bg: #e9f3f2;
+    color-scheme: light;
+    --primary: #e2f4ef;
+    --secondary: #ceeae5;
+    --primary-fg: #0a4d4d;
+    --header-color: #0a4d4d;
+    --header-branding-color: #0a4d4d;
+    --breadcrumbs-fg: #46524f;
+    --breadcrumbs-link-fg: #0a4d4d;
+    --link-selected-fg: #0a4d4d;
+    --body-bg: #f7fbfa;
+    --darkened-bg: #eff8f6;
     --border-color: #d3dcda;
+    --button-fg: #0a4d4d;
+    --button-hover-bg: #bee3dc;
+    --default-button-bg: #ceeae5;
+    --default-button-hover-bg: #bee3dc;
+    --close-button-bg: #eef2f5;
+    --close-button-hover-bg: #dce6ea;
+    --delete-button-bg: #fbe3e3;
+    --delete-button-hover-bg: #f7d5d3;
   }
 
-  @media (prefers-color-scheme: light) {
-    html[data-theme="auto"] {
-      --body-bg: #f6faf9;
-      --darkened-bg: #e9f3f2;
-      --border-color: #d3dcda;
-    }
+  .theme-toggle {
+    display: none;
+  }
+
+  .submit-row a.deletelink {
+    color: #8d2525;
   }
 
   .module, input, select, textarea, .submit-row {

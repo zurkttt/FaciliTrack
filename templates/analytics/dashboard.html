@@ -148,7 +148,7 @@
   </div>
   <div class="card-body table-responsive">
     <table class="heat">
-      <thead><tr><th></th>{% for h in heat.hours %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+      <thead><tr><th scope="col">Day</th>{% for h in heat.hours %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
       <tbody>
       {% for row in heat.rows %}
         <tr>
@@ -170,11 +170,15 @@
     <span class="fw-semibold">By {{ group_label|lower }}</span>
     <a href="?{{ export_query }}&export=csv" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download"></i> Export CSV</a>
   </div>
+  <p class="small text-secondary px-3 pt-3 mb-2" id="utilization-table-note">
+    Schedule gap is the scheduled share minus the used share of available hours.
+    For example, 60% scheduled and 40% used gives a gap of 20 percentage points.
+  </p>
   <div class="table-responsive">
-    <table class="table table-sm align-middle mb-0">
+    <table class="table table-sm align-middle mb-0" aria-describedby="utilization-table-note">
       <thead class="table-light">
-        <tr><th>{{ group_label }}</th><th style="min-width: 10rem;">Utilization</th><th class="text-end">Scheduled</th><th class="text-end">Gap</th>
-            <th class="text-end">Seat occupancy</th><th class="text-end">Used h</th><th class="text-end">Available h</th><th>Status</th></tr>
+        <tr><th scope="col">{{ group_label }}</th><th scope="col" style="min-width: 10rem;">Hours used (%)</th><th scope="col" class="text-end">Hours scheduled (%)</th><th scope="col" class="text-end">Schedule gap (percentage points)</th>
+            <th scope="col" class="text-end">Seat occupancy (%)</th><th scope="col" class="text-end">Hours used</th><th scope="col" class="text-end">Available hours</th><th scope="col">Usage status</th></tr>
       </thead>
       <tbody>
       {% for item in rows %}{% with r=item.row %}

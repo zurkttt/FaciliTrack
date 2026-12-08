@@ -77,6 +77,11 @@
       <a href="{% url 'scheduling:facility_calendar' reservation.facility.pk %}?week={{ reservation.start_at|date:'Y-m-d' }}" class="btn btn-outline-secondary btn-sm">
         <i class="bi bi-calendar-week"></i> View facility calendar
       </a>
+      {% if can_edit_reservation %}
+      <a href="{% url 'scheduling:reservation_edit' reservation.pk %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-pencil"></i> Edit reservation
+      </a>
+      {% endif %}
       {% if can_cancel %}
       <form method="post" action="{% url 'scheduling:reservation_cancel' reservation.pk %}" onsubmit="return confirm('Cancel this reservation?');">
         {% csrf_token %}

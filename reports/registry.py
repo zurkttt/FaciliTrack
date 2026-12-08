@@ -70,10 +70,10 @@ def _common_params(start, end, building):
 def utilization_report(start, end, building=None):
     definition = MetricDefinition.active()
     limits = thresholds()
-    cols = [Column("Facility", width=11), Column("Name", width=18), Column("Building", width=9), Column("Type", width=18),
-            Column("Capacity", INT, 9), Column("Available h", NUM, 11), Column("Used h", NUM, 9),
-            Column("Scheduled h", NUM, 11), Column("Utilization %", PCT, 12), Column("Scheduled %", PCT, 12),
-            Column("Seat occupancy %", PCT, 14), Column("Status", width=16)]
+    cols = [Column("Facility code", width=12), Column("Facility name", width=18), Column("Building", width=9), Column("Facility type", width=18),
+            Column("Capacity (people)", INT, 12), Column("Available hours", NUM, 12), Column("Hours used", NUM, 10),
+            Column("Scheduled hours", NUM, 12), Column("Hours used (%)", PCT, 12), Column("Hours scheduled (%)", PCT, 13),
+            Column("Seat occupancy (%)", PCT, 14), Column("Status", width=16)]
     if definition is None:
         return ReportData("Facility Utilization Report", cols, [], _common_params(start, end, building),
                           ["No active metric definition: nothing to report."])
@@ -106,10 +106,10 @@ def utilization_report(start, end, building=None):
 
 
 def risk_report(start=None, end=None, building=None):
-    cols = [Column("Priority", width=9), Column("Score", INT, 8), Column("L", INT, 4), Column("I", INT, 4),
+    cols = [Column("Priority", width=9), Column("Score", INT, 8), Column("Likelihood", INT, 10), Column("Impact", INT, 7),
             Column("Facility", width=13), Column("Category", width=19), Column("Status", width=12),
-            Column("Owner", width=15), Column("Open actions", INT, 9), Column("Overdue", INT, 10),
-            Column("Detected", width=12), Column("Reason", width=54)]
+            Column("Owner", width=15), Column("Open actions", INT, 9), Column("Overdue actions", INT, 10),
+            Column("Date detected", width=12), Column("Reason", width=54)]
     today = timezone.localdate()
     qs = (Risk.objects.exclude(status=Risk.Status.CLOSED).select_related("facility", "owner")
           .annotate(open_actions=Count("actions", filter=~Q(actions__status=MitigationAction.Status.DONE)),
@@ -130,10 +130,10 @@ def risk_report(start=None, end=None, building=None):
 
 
 def usage_report(start, end, building=None):
-    cols = [Column("Facility", width=11), Column("Sessions", INT, 9), Column("Used", INT, 7), Column("No-show", INT, 8),
-            Column("Not recorded", INT, 11), Column("Data coverage %", PCT, 14), Column("No-show %", PCT, 10),
-            Column("Unscheduled uses", INT, 14), Column("Over-capacity", INT, 12), Column("Scheduled h", NUM, 11),
-            Column("Actual h", NUM, 9)]
+    cols = [Column("Facility code", width=12), Column("Scheduled sessions", INT, 12), Column("Used", INT, 7), Column("No-shows", INT, 9),
+            Column("No record", INT, 11), Column("Recorded (%)", PCT, 13), Column("No-shows (%)", PCT, 12),
+            Column("Unscheduled use", INT, 14), Column("Over capacity", INT, 12), Column("Scheduled hours", NUM, 12),
+            Column("Hours used", NUM, 10)]
     data = compare(start, end, _facilities(building))
     rows = [[s.facility.facility_code, s.sessions, s.used, s.no_show, s.no_data, s.coverage_rate, s.no_show_rate,
              s.unscheduled, s.over_capacity, s.scheduled_hours, s.used_hours] for s in data["summaries"]]
@@ -141,15 +141,15 @@ def usage_report(start, end, building=None):
     total_row = ["Total", t.sessions, t.used, t.no_show, t.no_data, t.coverage_rate, t.no_show_rate, t.unscheduled,
                  t.over_capacity, t.scheduled_hours, t.used_hours]
     notes = ["Only sessions that had ended when the report was generated are counted.",
-             "Data coverage = sessions with any usage evidence (used or no-show) ÷ finished sessions. "
-             "Low coverage means utilization figures for that room are less reliable."]
+             "Recorded (%) is the share of finished scheduled sessions marked as used or no-show. "
+             "No-shows (%) is the share of recorded sessions marked as no-show."]
     return ReportData("Scheduled vs Actual Use Report", cols, rows, _common_params(start, end, building), notes, total_row)
 
 
 def inventory_report(start=None, end=None, building=None):
-    cols = [Column("Code", width=11), Column("Name", width=20), Column("Building", width=9), Column("Floor", INT, 6),
-            Column("Type", width=18), Column("Capacity", INT, 9), Column("Status", width=16), Column("Owner", width=10),
-            Column("Hours", width=12), Column("Active risks", INT, 11)]
+    cols = [Column("Facility code", width=12), Column("Facility name", width=20), Column("Building", width=9), Column("Floor", INT, 6),
+            Column("Facility type", width=18), Column("Capacity (people)", INT, 12), Column("Status", width=16), Column("Owning department", width=14),
+            Column("Operating hours", width=14), Column("Active risks", INT, 11)]
     qs = _facilities(building).annotate(
         active_risks=Count("risks", filter=Q(risks__status__in=Risk.ACTIVE_STATUSES))).order_by("facility_code")
     rows = [[f.facility_code, f.name, f.building.code, f.floor, f.facility_type.name, f.capacity, f.get_status_display(),

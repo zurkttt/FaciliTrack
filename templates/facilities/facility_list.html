@@ -65,7 +65,7 @@
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
-        <tr><th>Code</th><th>Name</th><th>Building</th><th class="d-none d-md-table-cell">Type</th><th class="text-end">Capacity</th><th class="d-none d-xl-table-cell">Hours</th><th>Status</th></tr>
+        <tr><th scope="col">Facility code</th><th scope="col">Facility name</th><th scope="col">Building</th><th scope="col" class="d-none d-md-table-cell">Facility type</th><th scope="col" class="text-end">Capacity (people)</th><th scope="col" class="d-none d-xl-table-cell">Operating hours</th><th scope="col">Status</th></tr>
       </thead>
       <tbody>
       {% for facility in facilities %}

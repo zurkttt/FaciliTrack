@@ -40,7 +40,7 @@
 <div class="card">
   <div class="table-responsive">
     <table class="table table-sm table-hover align-middle mb-0" style="font-variant-numeric: tabular-nums;">
-      <thead class="table-light"><tr>{% for h, right in headers %}<th class="{% if right %}text-end{% endif %} text-nowrap">{{ h }}</th>{% endfor %}</tr></thead>
+      <thead class="table-light"><tr>{% for h, right in headers %}<th scope="col"{% if right %} class="text-end"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead>
       <tbody>
         {% for row in rows %}
         <tr>{% for value, right in row %}<td class="{% if right %}text-end{% endif %} small">{{ value }}</td>{% endfor %}</tr>

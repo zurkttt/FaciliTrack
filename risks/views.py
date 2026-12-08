@@ -14,7 +14,7 @@ from accounts.permissions import role_required
 from facilities.models import Facility
 from notifications.services import Level, notify
 
-from .engine import run
+from .engine import OVERCROWD_EXCESS, PLANNED_OVERCROWD_LIKELIHOOD, rate, run
 from .forms import ManualRiskForm, MitigationActionForm, RiskUpdateForm
 from .models import MitigationAction, Risk, priority_for_score
 
@@ -93,11 +93,38 @@ def detail(request, pk):
     manage = can_manage(request.user, risk)
     return render(request, "risks/detail.html", {
         "risk": risk, "actions": risk.actions.select_related("assigned_to"), "can_manage": manage,
+        "priority_bands": Risk.PRIORITY_BANDS,
+        "rating_reasons": _overcrowding_rating_reasons(risk),
         "update_form": RiskUpdateForm(initial={"status": risk.status, "owner": risk.owner_id}),
         "action_form": MitigationActionForm(), "action_statuses": MitigationAction.Status.choices,
         "notes": [line for line in risk.resolution.splitlines() if line.strip()],
         "evidence": [(_label(k), "—" if v is None else v) for k, v in risk.evidence.items()],
     })
+
+
+def _overcrowding_rating_reasons(risk):
+    if not risk.auto_detected or risk.category != Risk.Category.OVERCROWDING:
+        return []
+
+    evidence = risk.evidence
+    reasons = []
+    planned = evidence.get("planned_over_capacity")
+    if planned and risk.likelihood == PLANNED_OVERCROWD_LIKELIHOOD:
+        reasons.append(("Likelihood", risk.likelihood,
+                        "A class or booking is already scheduled with more people than the room can hold. "
+                        "That makes overcrowding likely to happen again."))
+
+    capacity, peak = evidence.get("capacity"), evidence.get("peak_people")
+    if isinstance(capacity, int) and capacity > 0 and isinstance(peak, int) and peak > capacity:
+        ratio = peak / capacity
+        if risk.impact == rate(ratio, OVERCROWD_EXCESS):
+            next_threshold = next((minimum for minimum, rating in reversed(OVERCROWD_EXCESS)
+                                   if rating > risk.impact), None)
+            reason = f"The highest recorded or expected headcount was {peak}, {peak - capacity} above the room’s capacity of {capacity}."
+            if next_threshold:
+                reason += f" That is {(ratio - 1):.1%} over capacity. The next impact level starts at {(next_threshold - 1):.0%} over capacity."
+            reasons.append(("Impact", risk.impact, reason))
+    return reasons
 
 
 def _label(key):

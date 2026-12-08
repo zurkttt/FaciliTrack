@@ -6,13 +6,13 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import F, Q, Subquery
-from django.http import HttpResponse
+from django.db.models import F, Q
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.http import urlencode
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import CreateView, ListView, UpdateView
 
 from accounts.models import User
@@ -20,7 +20,7 @@ from accounts.permissions import RoleRequiredMixin, role_required
 from facilities.models import Building, Facility, MaintenanceRecord
 from notifications.services import Level, notify, notify_roles
 
-from .conflicts import check_reservation, has_errors
+from .conflicts import check_reservation, has_errors, reservation_open_windows
 from .forms import (
     ActivityForm, AvailabilityForm, ReservationForm, ReviewForm, ScheduleForm, ScheduleImportForm,
 )
@@ -214,7 +214,27 @@ def reservation_create(request):
         return redirect("scheduling:reservation_detail", pk=reservation.pk)
     return render(request, "scheduling/conflict_form.html", {
         "form": form, "title": "Request a reservation", "cancel_url": reverse("scheduling:reservation_list"),
+        "reservation_windows_url": reverse("scheduling:reservation_windows"),
     })
+
+
+@login_required
+@require_GET
+def reservation_windows(request):
+    try:
+        facility_id = int(request.GET.get("facility", ""))
+        day = datetime.date.fromisoformat(request.GET.get("date", ""))
+        editing = int(request.GET["editing"]) if "editing" in request.GET else None
+    except ValueError:
+        return JsonResponse({"error": "Choose a valid facility and date."}, status=400)
+    if not 0 < facility_id <= 2**63 - 1:
+        return JsonResponse({"error": "Choose a valid facility."}, status=400)
+    if editing is not None:
+        if not 0 < editing <= 2**63 - 1:
+            return JsonResponse({"error": "Choose a valid reservation."}, status=400)
+        _get_editable_reservation(request, editing)
+    facility = get_object_or_404(Facility, pk=facility_id, is_active=True)
+    return JsonResponse({"windows": reservation_open_windows(facility, day, exclude_pk=editing)})
 
 
 def _get_visible_reservation(request, pk):
@@ -222,6 +242,64 @@ def _get_visible_reservation(request, pk):
     if reservation.requested_by_id != request.user.pk and not is_approver(request.user):
         raise PermissionDenied
     return reservation
+
+
+def _can_edit_reservation(reservation, user):
+    return (
+        reservation.requested_by_id == user.pk
+        and reservation.status in (Reservation.Status.PENDING, Reservation.Status.APPROVED)
+        and reservation.start_at > timezone.now()
+    )
+
+
+def _get_editable_reservation(request, pk):
+    reservation = _get_visible_reservation(request, pk)
+    if not _can_edit_reservation(reservation, request.user):
+        raise PermissionDenied
+    return reservation
+
+
+def _lock_reservation(queryset):
+    # Use a write lock so edits, cancellations and reviews serialize on SQLite too.
+    queryset.update(status=F("status"))
+
+
+@login_required
+@transaction.atomic
+def reservation_edit(request, pk):
+    if request.method == "POST":
+        _lock_reservation(Reservation.objects.filter(pk=pk, requested_by=request.user))
+    reservation = _get_editable_reservation(request, pk)
+    start, end = timezone.localtime(reservation.start_at), timezone.localtime(reservation.end_at)
+    was_approved = reservation.status == Reservation.Status.APPROVED
+    form = ReservationForm(
+        request.POST if request.method == "POST" else None,
+        instance=reservation,
+        initial={"date": start.date(), "start_time": start.time(), "end_time": end.time()},
+    )
+    detail_url = reverse("scheduling:reservation_detail", args=[pk])
+    if request.method == "POST" and form.is_valid():
+        if set(form.changed_data) - {"acknowledge_warnings"}:
+            reservation.status = Reservation.Status.PENDING
+            reservation.reviewed_by = None
+            reservation.reviewed_at = None
+            reservation.remarks = ""
+            form.save()
+            notify_roles(
+                RESERVATION_APPROVERS, f"Reservation updated: {reservation.facility.facility_code}",
+                f"{request.user.get_full_name() or request.user.username} updated their reservation. "
+                "The revised request is ready for review.",
+                url=detail_url, exclude=request.user,
+            )
+            messages.success(request, "Reservation updated and submitted for approval.")
+        else:
+            messages.info(request, "No changes to save.")
+        return redirect(detail_url)
+    return render(request, "scheduling/conflict_form.html", {
+        "form": form, "title": "Edit reservation", "cancel_url": detail_url,
+        "reservation_windows_url": f"{reverse('scheduling:reservation_windows')}?editing={pk}",
+        "edit_approved_reservation": was_approved,
+    })
 
 
 @login_required
@@ -241,6 +319,7 @@ def reservation_detail(request, pk):
         "conflicts": conflicts,
         "blocking": has_errors(conflicts),
         "can_review": is_approver(request.user) and reservation.status == Reservation.Status.PENDING,
+        "can_edit_reservation": _can_edit_reservation(reservation, request.user),
         "can_cancel": can_cancel,
         "review_form": ReviewForm(),
     })
@@ -248,9 +327,7 @@ def reservation_detail(request, pk):
 
 @transaction.atomic
 def _review(request, pk, new_status):
-    # Serialize reviews for the same facility, including on SQLite.
-    facility_id = Reservation.objects.filter(pk=pk).values("facility_id")
-    Facility.objects.filter(pk=Subquery(facility_id)).update(capacity=F("capacity"))
+    _lock_reservation(Reservation.objects.filter(pk=pk))
     reservation = get_object_or_404(Reservation, pk=pk)
     if reservation.status != Reservation.Status.PENDING:
         messages.error(request, "Only pending reservations can be reviewed.")
@@ -258,6 +335,8 @@ def _review(request, pk, new_status):
     form = ReviewForm(request.POST)
     form.is_valid()
     if new_status == Reservation.Status.APPROVED:
+        # Serialize overlapping approvals for different requests on the same facility.
+        Facility.objects.filter(pk=reservation.facility_id).update(capacity=F("capacity"))
         # Re-check at approval time: the situation may have changed since the request was made.
         conflicts = check_reservation(
             reservation.facility, reservation.start_at, reservation.end_at,
@@ -299,7 +378,12 @@ def reservation_reject(request, pk):
 
 @require_POST
 @login_required
+@transaction.atomic
 def reservation_cancel(request, pk):
+    reservations = Reservation.objects.filter(pk=pk)
+    if not is_approver(request.user):
+        reservations = reservations.filter(requested_by=request.user)
+    _lock_reservation(reservations)
     reservation = _get_visible_reservation(request, pk)
     if reservation.status not in (Reservation.Status.PENDING, Reservation.Status.APPROVED) or reservation.end_at <= timezone.now():
         messages.error(request, "This reservation can no longer be cancelled.")

@@ -9,6 +9,7 @@ Severity policy:
 import datetime
 from dataclasses import dataclass
 
+from django.db.models import Q
 from django.utils import timezone
 
 from facilities.models import Facility, MaintenanceRecord
@@ -74,9 +75,42 @@ def _open_maintenance(facility, start_at, end_at):
 
 # ---------------------------------------------------------------- reservations
 
+def _classes_on(facility, day):
+    from .models import Schedule
+
+    return Schedule.objects.filter(
+        facility=facility, day_of_week=day.weekday(), term_start__lte=day, term_end__gte=day,
+    )
+
+
+def _overlapping_reservations(facility, start_at, end_at):
+    from .models import Reservation
+
+    return Reservation.objects.filter(
+        facility=facility, start_at__lt=end_at, end_at__gt=start_at,
+        status__in=[Reservation.Status.APPROVED, Reservation.Status.PENDING],
+    )
+
+
+def _reservation_maintenance(facility, day):
+    records = facility.maintenance_records.exclude(status=MaintenanceRecord.Status.COMPLETED)
+    record = records.filter(start_at__date__lte=day).filter(
+        Q(end_at__isnull=True) | Q(end_at__date__gte=day),
+    ).first()
+    if record:
+        start = timezone.localtime(record.start_at).date()
+        if record.end_at:
+            end = timezone.localtime(record.end_at).date()
+            return f"Maintenance scheduled from {start:%b %d, %Y} through {end:%b %d, %Y}: {record.reason}."
+        return f"Maintenance starts {start:%b %d, %Y} with no end date: {record.reason}."
+    if facility.status == Facility.Status.MAINTENANCE and not records.exists():
+        return f"{facility.facility_code} is under maintenance with no scheduled end date."
+    return ""
+
+
 def check_reservation(facility, start_at, end_at, attendees=0, exclude_pk=None):
     """Conflicts for a one-day booking of `facility` from start_at to end_at (aware datetimes)."""
-    from .models import Reservation, Schedule
+    from .models import Reservation
 
     conflicts = _facility_state_conflicts(facility)
     local_start, local_end = timezone.localtime(start_at), timezone.localtime(end_at)
@@ -85,16 +119,11 @@ def check_reservation(facility, start_at, end_at, attendees=0, exclude_pk=None):
     conflicts += _hours_conflicts(facility, local_start.time(), local_end.time())
     conflicts += _capacity_conflicts(facility, attendees)
 
-    # Status flag without any open maintenance record: the end date is unknown, so block.
-    # With dated records, only bookings that overlap a record are blocked.
-    open_records = facility.maintenance_records.exclude(status=MaintenanceRecord.Status.COMPLETED)
-    if facility.status == Facility.Status.MAINTENANCE and not open_records.exists():
-        conflicts.append(Conflict("MAINTENANCE", ERROR, f"{facility.facility_code} is under maintenance (no end date recorded)."))
-    for m in _open_maintenance(facility, start_at, end_at):
-        conflicts.append(Conflict("MAINTENANCE", ERROR, f"Maintenance scheduled: {m.reason}."))
+    maintenance = _reservation_maintenance(facility, day)
+    if maintenance:
+        conflicts.append(Conflict("MAINTENANCE", ERROR, maintenance))
 
-    classes = Schedule.objects.filter(
-        facility=facility, day_of_week=day.weekday(), term_start__lte=day, term_end__gte=day,
+    classes = _classes_on(facility, day).filter(
         start_time__lt=local_end.time(), end_time__gt=local_start.time(),
     ).select_related("activity")
     for s in classes:
@@ -103,10 +132,7 @@ def check_reservation(facility, start_at, end_at, attendees=0, exclude_pk=None):
             f"Overlaps class {s.activity} ({_fmt(s.start_time)}–{_fmt(s.end_time)}).",
         ))
 
-    others = Reservation.objects.filter(
-        facility=facility, start_at__lt=end_at, end_at__gt=start_at,
-        status__in=[Reservation.Status.APPROVED, Reservation.Status.PENDING],
-    ).exclude(pk=exclude_pk)
+    others = _overlapping_reservations(facility, start_at, end_at).exclude(pk=exclude_pk)
     for r in others:
         span = f"{_fmt(timezone.localtime(r.start_at))}–{_fmt(timezone.localtime(r.end_at))}"
         if r.status == Reservation.Status.APPROVED:
@@ -114,6 +140,42 @@ def check_reservation(facility, start_at, end_at, attendees=0, exclude_pk=None):
         else:
             conflicts.append(Conflict("PENDING_OVERLAP", WARNING, f"Overlaps pending request “{r.purpose}” ({span})."))
     return conflicts
+
+
+def reservation_open_windows(facility, day, exclude_pk=None):
+    """Return future gaps inside operating hours, avoiding pending requests too."""
+    if _facility_state_conflicts(facility) or _reservation_maintenance(facility, day):
+        return []
+
+    tz = timezone.get_current_timezone()
+
+    def on_day(time):
+        return timezone.make_aware(datetime.datetime.combine(day, time), tz)
+
+    opens = max(on_day(facility.open_time), timezone.localtime())
+    closes = on_day(facility.close_time)
+    if opens >= closes:
+        return []
+
+    busy = [(on_day(start), on_day(end)) for start, end in
+            _classes_on(facility, day).values_list("start_time", "end_time")]
+    busy.extend(_overlapping_reservations(facility, opens, closes).exclude(pk=exclude_pk)
+                .values_list("start_at", "end_at"))
+
+    windows = []
+    cursor = opens
+    # A closing-time sentinel emits the last gap using the same logic.
+    for start, end in sorted([*busy, (closes, closes)]):
+        end_of_gap = min(start, closes).replace(second=0, microsecond=0)
+        start_of_gap = cursor.replace(second=0, microsecond=0)
+        if start_of_gap < cursor:
+            start_of_gap += datetime.timedelta(minutes=1)
+        if start_of_gap < end_of_gap:
+            windows.append((_fmt(timezone.localtime(start_of_gap)), _fmt(timezone.localtime(end_of_gap))))
+        cursor = max(cursor, end)
+        if cursor >= closes:
+            break
+    return windows
 
 
 # ---------------------------------------------------------------- recurring schedules

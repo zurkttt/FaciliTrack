@@ -26,7 +26,7 @@
 <div class="card">
   <div class="table-responsive">
     <table class="table align-middle mb-0">
-      <thead class="table-light"><tr><th>Time</th><th>Facility</th><th>Session</th><th class="text-end">Expected</th><th>Status</th><th style="min-width: 17rem;">Record</th></tr></thead>
+      <thead class="table-light"><tr><th scope="col">Session time</th><th scope="col">Facility</th><th scope="col">Session</th><th scope="col" class="text-end">Expected attendees</th><th scope="col">Outcome</th><th scope="col" style="min-width: 17rem;">Record attendance</th></tr></thead>
       <tbody>
       {% for row in rows %}
       {% with s=row.session %}
